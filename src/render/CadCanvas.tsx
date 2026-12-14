@@ -11,6 +11,7 @@ import { tryStartGripEdit, zoomExtents, isSelectingMode, onCanvasEnter, onCanvas
 import { boxSelect, pickEntity } from '../commands/selection';
 import { EntityShape } from './EntityShape';
 import { GridLayer } from './GridLayer';
+import { UnderlayLayer } from './UnderlayLayer';
 import { COLORS, layerStroke } from './style';
 
 const PICK_PX = 6;
@@ -134,6 +135,7 @@ export const CadCanvas = () => {
     >
       <Stage width={width} height={height} onWheel={handleWheel} onMouseDown={handleDown} onMouseMove={handleMove} onMouseUp={handleUp}>
         <GridLayer viewport={viewport} width={width} height={height} visible={gridVisible} />
+        {doc.underlays.length > 0 && <UnderlayLayer underlays={doc.underlays} viewport={viewport} />}
         <Layer listening={false}>
           {visibleEntities.map((e) => (
             <EntityShape

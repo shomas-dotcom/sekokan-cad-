@@ -145,6 +145,23 @@ export interface DrawingMeta {
   sekono?: { projectId?: string; siteId?: string };
 }
 
+/** 下図（PDF などを画像として図面の下に敷く。図形ではないので選択・数量の対象外） */
+export interface Underlay {
+  id: string;
+  name: string;
+  /** 画像（data URL） */
+  dataUrl: string;
+  /** 左下の位置(mm) */
+  x: number;
+  y: number;
+  /** 図面上の幅・高さ(mm) */
+  width: number;
+  height: number;
+  /** 不透明度 0〜1 */
+  opacity: number;
+  visible: boolean;
+}
+
 export interface CadDocument {
   meta: DrawingMeta;
   settings: DrawingSettings;
@@ -153,6 +170,8 @@ export interface CadDocument {
   entities: Entity[];
   /** 数量計算の設定（材料ロス・締固め率・密度など） */
   quantitySettings: QuantitySettings;
+  /** 下図 */
+  underlays: Underlay[];
 }
 
 export const LINE_TYPE_LABELS: Record<LineType, string> = {

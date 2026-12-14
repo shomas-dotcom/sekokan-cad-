@@ -34,3 +34,44 @@ export const hatchDots = (box: BBox, spacing: number, maxDots = 6000): Vec2[] =>
   }
   return res;
 };
+
+/** 線分を多角形の内側部分だけに切り取る（偶奇規則） */
+export const clipSegmentToPolygon = (a: Vec2, b: Vec2, poly: Vec2[]): [Vec2, Vec2][] => {
+  const ts: number[] = [];
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i];
+    const q = poly[(i + 1) % poly.length];
+    const ex = q.x - p.x;
+    const ey = q.y - p.y;
+    const den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-12) continue;
+    const t = ((p.x - a.x) * ey - (p.y - a.y) * ex) / den;
+    const u = ((p.x - a.x) * dy - (p.y - a.y) * dx) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u < 1) ts.push(t);
+  }
+  ts.sort((x, y) => x - y);
+  const res: [Vec2, Vec2][] = [];
+  const at = (t: number) => ({ x: a.x + dx * t, y: a.y + dy * t });
+  for (let i = 0; i + 1 < ts.length; i += 2) if (ts[i + 1] - ts[i] > 1e-12) res.push([at(ts[i]), at(ts[i + 1])]);
+  return res;
+};
+
+/** 線分を円の内側部分だけに切り取る */
+export const clipSegmentToCircle = (a: Vec2, b: Vec2, c: Vec2, r: number): [Vec2, Vec2][] => {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const fx = a.x - c.x;
+  const fy = a.y - c.y;
+  const A = dx * dx + dy * dy;
+  const B = 2 * (fx * dx + fy * dy);
+  const C = fx * fx + fy * fy - r * r;
+  const disc = B * B - 4 * A * C;
+  if (A < 1e-12 || disc <= 0) return [];
+  const s = Math.sqrt(disc);
+  const t1 = Math.max(0, (-B - s) / (2 * A));
+  const t2 = Math.min(1, (-B + s) / (2 * A));
+  if (t2 <= t1) return [];
+  return [[{ x: a.x + dx * t1, y: a.y + dy * t1 }, { x: a.x + dx * t2, y: a.y + dy * t2 }]];
+};

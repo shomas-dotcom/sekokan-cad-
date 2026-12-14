@@ -1,5 +1,5 @@
 import type { Vec2 } from '../geometry/vec';
-import type { CadDocument, DrawingSettings, Entity, EntityId, Layer, LayerId } from './types';
+import type { CadDocument, DrawingSettings, Entity, EntityId, Layer, LayerId, Underlay } from './types';
 import type { QuantitySettings } from './quantitySettings';
 import { translateEntity } from './entityGeometry';
 
@@ -18,7 +18,10 @@ export type CadOperation =
   | { op: 'deleteLayer'; id: LayerId }
   | { op: 'setCurrentLayer'; id: LayerId }
   | { op: 'updateSettings'; patch: Partial<DrawingSettings> }
-  | { op: 'setQuantitySettings'; settings: QuantitySettings };
+  | { op: 'setQuantitySettings'; settings: QuantitySettings }
+  | { op: 'addUnderlay'; underlay: Underlay }
+  | { op: 'updateUnderlay'; id: string; patch: Partial<Omit<Underlay, 'id'>> }
+  | { op: 'deleteUnderlay'; id: string };
 
 export class OperationError extends Error {}
 
@@ -59,6 +62,12 @@ const applyOne = (doc: CadDocument, o: CadOperation): CadDocument => {
       return { ...doc, settings: { ...doc.settings, ...o.patch } };
     case 'setQuantitySettings':
       return { ...doc, quantitySettings: o.settings };
+    case 'addUnderlay':
+      return { ...doc, underlays: [...doc.underlays, o.underlay] };
+    case 'updateUnderlay':
+      return { ...doc, underlays: doc.underlays.map((u) => (u.id === o.id ? { ...u, ...o.patch } : u)) };
+    case 'deleteUnderlay':
+      return { ...doc, underlays: doc.underlays.filter((u) => u.id !== o.id) };
   }
 };
 

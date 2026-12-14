@@ -58,11 +58,16 @@ export const TopBar = () => {
           { label: '新規作成', onClick: () => runCommand('NEW') },
           { label: '開く…', shortcut: 'Ctrl+O', onClick: () => runCommand('OPEN') },
           { label: '保存（JSON）', shortcut: 'Ctrl+S', onClick: () => runCommand('SAVE') },
+          { label: 'PDF出力（縮尺指定）…', shortcut: 'Ctrl+P', onClick: () => runCommand('PLOT') },
+          { label: 'PDF取込（下図・図形化）…', onClick: () => runCommand('PDFIN') },
+          { label: 'DXF読込…', onClick: () => runCommand('DXFIN') },
+          { label: 'DXF書出', onClick: () => runCommand('DXFOUT') },
         ]} />
         <Menu title="編集" items={[
           { label: '元に戻す', shortcut: 'Ctrl+Z', onClick: () => runCommand('UNDO'), disabled: past.length === 0 },
           { label: 'やり直し', shortcut: 'Ctrl+Y', onClick: () => runCommand('REDO'), disabled: future.length === 0 },
           { label: '削除', shortcut: 'Delete', onClick: () => runCommand('ERASE') },
+          { label: '尺度変更', shortcut: 'SC', onClick: () => runCommand('SCALE') },
           { label: 'すべて選択', shortcut: 'Ctrl+A', onClick: () => useEditorStore.getState().set({ selection: doc.entities.map((e) => e.id) }) },
           { label: '選択解除', shortcut: 'Esc', onClick: () => useEditorStore.getState().set({ selection: [] }), disabled: selection.length === 0 },
         ]} />

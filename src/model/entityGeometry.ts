@@ -374,3 +374,26 @@ export const moveGrip = (e: Entity, index: number, to: Vec2): Entity => {
       return { ...e, boundary: { kind: 'polygon', points: e.boundary.points.map((p, i) => (i === index ? to : p)) } };
   }
 };
+
+/** 図形を base を中心に f 倍した新しい図形を返す（長さを持つ値もすべて f 倍） */
+export const scaleEntity = <E extends Entity | EntityDraft>(e: E, base: Vec2, f: number): E => {
+  const sp = (p: Vec2): Vec2 => ({ x: base.x + (p.x - base.x) * f, y: base.y + (p.y - base.y) * f });
+  const m = mapPoints(e, sp, 0) as Entity;
+  switch (m.type) {
+    case 'circle':
+    case 'arc':
+      return { ...m, radius: m.radius * f } as E;
+    case 'text':
+      return { ...m, height: m.height * f } as E;
+    case 'dimension':
+      return { ...m, offset: m.offset * f, ...(m.textHeight ? { textHeight: m.textHeight * f } : {}) } as E;
+    case 'angularDim':
+      return { ...m, radius: m.radius * f } as E;
+    case 'radialDim':
+      return { ...m, radius: m.radius * f } as E;
+    case 'hatch':
+      return (m.boundary.kind === 'circle' ? { ...m, boundary: { ...m.boundary, radius: m.boundary.radius * f } } : m) as E;
+    default:
+      return m as E;
+  }
+};

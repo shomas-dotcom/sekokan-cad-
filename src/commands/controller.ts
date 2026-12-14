@@ -148,6 +148,10 @@ const runDef = (def: CommandDef) => {
     case 'save': return void fileActions.save();
     case 'open': return void fileActions.open();
     case 'new': return void fileActions.newDocument();
+    case 'dxfIn': return void fileActions.importDxf();
+    case 'dxfOut': return void fileActions.exportDxf();
+    case 'pdfOut': return editor().set({ dialog: 'pdfExport' });
+    case 'pdfIn': return editor().set({ dialog: 'pdfImport' });
     case 'erase': {
       const ids = editor().selection;
       if (ids.length > 0) {

@@ -22,6 +22,7 @@ export const EDIT_TOOLS = [
   { command: 'MOVE', label: '移動', icon: '✥' },
   { command: 'COPY', label: '複写', icon: '⧉' },
   { command: 'ROTATE', label: '回転', icon: '⟳' },
+  { command: 'SCALE', label: '尺度', icon: '⤡' },
   { command: 'OFFSET', label: 'オフセット', icon: '⫽' },
   { command: 'TRIM', label: 'トリム', icon: '✂' },
   { command: 'EXTEND', label: '延長', icon: '⇥' },

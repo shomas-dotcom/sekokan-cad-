@@ -13,13 +13,13 @@ export const useKeyboard = (): void => {
       const inOtherField = !inCommand && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
       const ctrl = e.ctrlKey || e.metaKey;
       // 保存・開くはどの入力欄からでも有効
-      if (ctrl && !e.shiftKey && (e.key.toLowerCase() === 's' || e.key.toLowerCase() === 'o')) {
+      if (ctrl && !e.shiftKey && ['s', 'o', 'p'].includes(e.key.toLowerCase())) {
         e.preventDefault();
         (t as HTMLInputElement).blur?.();
-        runCommand(e.key.toLowerCase() === 's' ? 'SAVE' : 'OPEN');
+        runCommand({ s: 'SAVE', o: 'OPEN', p: 'PLOT' }[e.key.toLowerCase()]!);
         return;
       }
-      if (inOtherField || e.isComposing) return;
+      if (inOtherField || e.isComposing || useEditorStore.getState().dialog) return;
       const ed = useEditorStore.getState();
       if (e.key === 'Escape') {
         e.preventDefault();

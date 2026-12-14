@@ -1,4 +1,4 @@
-import type { CadDocument, Entity, HatchBoundary, Layer, LineType } from '../model/types';
+import type { CadDocument, Entity, HatchBoundary, Layer, LineType, Underlay } from '../model/types';
 import { DEFAULT_QUANTITY_SETTINGS, type QuantitySettings } from '../model/quantitySettings';
 
 /**
@@ -7,7 +7,7 @@ import { DEFAULT_QUANTITY_SETTINGS, type QuantitySettings } from '../model/quant
  */
 export const FILE_FORMAT = 'sekono-cad';
 export const FILE_VERSION = 2;
-// 変更履歴: v1 = 第1段階 / v2 = 数量設定・ハッチング・角度/半径寸法・水平/垂直寸法を追加（v1 は既定値で読込可）
+// 変更履歴: v1 = 第1段階 / v2 = 数量設定・ハッチング・角度/半径寸法・水平/垂直寸法・下図を追加（v1 は既定値で読込可）
 
 export interface SekonoFile {
   format: typeof FILE_FORMAT;
@@ -119,6 +119,17 @@ export const parseDocument = (json: string): CadDocument => {
     currentLayerId,
     entities,
     quantitySettings: mergeQuantitySettings(d.quantitySettings),
+    underlays: Array.isArray(d.underlays) ? d.underlays.map(validateUnderlay) : [],
+  };
+};
+
+const validateUnderlay = (u: unknown, i: number): Underlay => {
+  if (!isObj(u) || !isStr(u.id) || !isStr(u.dataUrl) || !isNum(u.x) || !isNum(u.y) || !isNum(u.width) || !isNum(u.height)) {
+    throw new FileFormatError(`下図${i + 1}の形式が正しくありません`);
+  }
+  return {
+    id: u.id, name: isStr(u.name) ? u.name : '下図', dataUrl: u.dataUrl, x: u.x, y: u.y, width: u.width, height: u.height,
+    opacity: isNum(u.opacity) ? u.opacity : 0.5, visible: u.visible !== false,
   };
 };
 

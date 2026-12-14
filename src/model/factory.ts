@@ -23,5 +23,6 @@ export const createEmptyDocument = (title = '無題の図面'): CadDocument => {
     currentLayerId: 'layer_0',
     entities: [],
     quantitySettings: structuredClone(DEFAULT_QUANTITY_SETTINGS),
+    underlays: [],
   };
 };

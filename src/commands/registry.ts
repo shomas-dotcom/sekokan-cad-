@@ -4,6 +4,13 @@ import { CopyTool, MoveTool } from './tools/editTools';
 import { ExtendTool, OffsetTool, RotateTool, TrimTool } from './tools/modifyTools';
 import { DimAngularTool, DimLinearTool, DimRadialTool, HatchTool } from './tools/annotateTools';
 import { useEditorStore } from '../store/editorStore';
+import { useDocumentStore } from '../store/documentStore';
+import { ScaleTool, UnderlayMoveTool, UnderlayScaleTool, type UnderlayContext } from './tools/scaleTools';
+
+const underlayCtx: UnderlayContext = {
+  underlays: () => useDocumentStore.getState().doc.underlays,
+  updateUnderlay: (id, patch, label) => useDocumentStore.getState().dispatch([{ op: 'updateUnderlay', id, patch }], label),
+};
 
 export interface ToolCommand {
   kind: 'tool';
@@ -15,7 +22,7 @@ export interface ActionCommand {
   kind: 'action';
   name: string;
   label: string;
-  action: 'undo' | 'redo' | 'zoomExtents' | 'erase' | 'save' | 'open' | 'new';
+  action: 'undo' | 'redo' | 'zoomExtents' | 'erase' | 'save' | 'open' | 'new' | 'dxfIn' | 'dxfOut' | 'pdfOut' | 'pdfIn';
 }
 export type CommandDef = ToolCommand | ActionCommand;
 
@@ -35,6 +42,9 @@ const DEFS: (CommandDef & { aliases: string[] })[] = [
   { kind: 'tool', name: 'OFFSET', label: 'オフセット', aliases: ['O', 'オフセット', '複線'], create: () => new OffsetTool() },
   { kind: 'tool', name: 'TRIM', label: 'トリム', aliases: ['TR', 'トリム', '切断'], create: () => new TrimTool() },
   { kind: 'tool', name: 'EXTEND', label: '延長', aliases: ['EX', '延長', '伸縮'], create: () => new ExtendTool() },
+  { kind: 'tool', name: 'SCALE', label: '尺度変更', aliases: ['SC', '尺度', '拡大縮小'], create: (sel) => new ScaleTool(sel) },
+  { kind: 'tool', name: 'UNDERLAYSCALE', label: '下図縮尺合わせ', aliases: ['US', '下図縮尺'], create: () => new UnderlayScaleTool(underlayCtx) },
+  { kind: 'tool', name: 'UNDERLAYMOVE', label: '下図移動', aliases: ['UM', '下図移動'], create: () => new UnderlayMoveTool(underlayCtx) },
   { kind: 'tool', name: 'HATCH', label: 'ハッチング', aliases: ['H', 'BH', 'ハッチ', 'ハッチング'], create: () => new HatchTool(useEditorStore.getState().hatchDefaults) },
   { kind: 'tool', name: 'DIMLINEAR', label: '水平・垂直寸法', aliases: ['DLI', '水平寸法', '垂直寸法'], create: () => new DimLinearTool() },
   { kind: 'tool', name: 'DIMANGULAR', label: '角度寸法', aliases: ['DAN', '角度寸法'], create: () => new DimAngularTool() },
@@ -47,6 +57,10 @@ const DEFS: (CommandDef & { aliases: string[] })[] = [
   { kind: 'action', name: 'SAVE', label: '保存', aliases: ['QSAVE', '保存'], action: 'save' },
   { kind: 'action', name: 'OPEN', label: '開く', aliases: ['開く'], action: 'open' },
   { kind: 'action', name: 'NEW', label: '新規', aliases: ['新規'], action: 'new' },
+  { kind: 'action', name: 'DXFIN', label: 'DXF読込', aliases: ['DXF読込'], action: 'dxfIn' },
+  { kind: 'action', name: 'DXFOUT', label: 'DXF書出', aliases: ['DXF書出'], action: 'dxfOut' },
+  { kind: 'action', name: 'PLOT', label: 'PDF出力', aliases: ['PRINT', 'PDF出力', '印刷'], action: 'pdfOut' },
+  { kind: 'action', name: 'PDFIN', label: 'PDF取込', aliases: ['PDFIMPORT', 'PDF取込'], action: 'pdfIn' },
 ];
 
 const MAP = new Map<string, CommandDef>();

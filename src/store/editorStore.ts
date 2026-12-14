@@ -26,6 +26,8 @@ export interface EditorState {
   activeCommand: string | null;
   prompt: string;
   log: string[];
+  /** 表示中のダイアログ */
+  dialog: null | 'pdfExport' | 'pdfImport';
   /** ハッチングの既定値 */
   hatchDefaults: HatchOptions;
   /** コマンド入力欄の文字列 */
@@ -51,6 +53,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   activeCommand: null,
   prompt: DEFAULT_PROMPT,
   commandText: '',
+  dialog: null,
   hatchDefaults: { pattern: 'lines', spacing: 3, angle: Math.PI / 4 },
   log: ['SEKONO CAD 第1段階へようこそ。コマンド（例: LINE, L, RECT, CIRCLE, MOVE）を入力してください。'],
   set: (patch) => set(patch),
