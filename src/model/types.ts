@@ -1,5 +1,6 @@
 import type { Vec2 } from '../geometry/vec';
 import type { QuantitySettings } from './quantitySettings';
+import type { Estimate } from '../estimate/types';
 
 /**
  * 図面データ構造（すべての長さはmm、角度はラジアン・反時計回り、Y軸上向き）。
@@ -126,6 +127,10 @@ export interface Layer {
   /** 線幅(mm)。印刷時の太さ。画面では最低1pxで表示 */
   lineWeight: number;
   visible: boolean;
+  /** 3D表示：立ち上げ高さ(mm)。0 または未設定なら平面（厚み無し） */
+  height3d?: number;
+  /** 3D表示：下端の高さ(mm)。未設定は 0 */
+  base3d?: number;
 }
 
 export interface DrawingSettings {
@@ -141,7 +146,7 @@ export interface DrawingMeta {
   title: string;
   createdAt: string;
   updatedAt: string;
-  /** 将来のセコノ連携用（現場ID等）。第1段階では未使用 */
+  /** セコノ連携用（現場ID等）。見積の連携出力に含める */
   sekono?: { projectId?: string; siteId?: string };
 }
 
@@ -172,6 +177,8 @@ export interface CadDocument {
   quantitySettings: QuantitySettings;
   /** 下図 */
   underlays: Underlay[];
+  /** 見積・実行予算 */
+  estimate: Estimate;
 }
 
 export const LINE_TYPE_LABELS: Record<LineType, string> = {

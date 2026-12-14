@@ -62,6 +62,7 @@ export const TopBar = () => {
           { label: 'PDF取込（下図・図形化）…', onClick: () => runCommand('PDFIN') },
           { label: 'DXF読込…', onClick: () => runCommand('DXFIN') },
           { label: 'DXF書出', onClick: () => runCommand('DXFOUT') },
+          { label: '見積・実行予算…', onClick: () => runCommand('ESTIMATE') },
         ]} />
         <Menu title="編集" items={[
           { label: '元に戻す', shortcut: 'Ctrl+Z', onClick: () => runCommand('UNDO'), disabled: past.length === 0 },

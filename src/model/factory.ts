@@ -1,3 +1,4 @@
+import { createEmptyEstimate } from '../estimate/types';
 import type { CadDocument, Layer } from './types';
 import { DEFAULT_QUANTITY_SETTINGS } from './quantitySettings';
 
@@ -24,5 +25,6 @@ export const createEmptyDocument = (title = '無題の図面'): CadDocument => {
     entities: [],
     quantitySettings: structuredClone(DEFAULT_QUANTITY_SETTINGS),
     underlays: [],
+    estimate: createEmptyEstimate(),
   };
 };

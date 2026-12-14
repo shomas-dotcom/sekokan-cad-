@@ -34,7 +34,7 @@ describe('保存・復元（独自JSON形式）', () => {
   it('ファイルには形式名・バージョン・単位(mm)が入る', () => {
     const j = JSON.parse(serializeDocument(sample()));
     expect(j.format).toBe('sekono-cad');
-    expect(j.version).toBe(2);
+    expect(j.version).toBe(3);
     expect(j.units).toBe('mm');
   });
   it('壊れたファイルはわかりやすいエラー', () => {
@@ -62,6 +62,21 @@ describe('保存・復元（独自JSON形式）', () => {
       { id: 'j', layerId: 'layer_dim', type: 'dimension', p1: { x: 0, y: 0 }, p2: { x: 10, y: 20 }, offset: 5, orientation: 'vertical' },
     );
     expect(parseDocument(serializeDocument(d))).toEqual(d);
+  });
+  it('v3：見積（図面連携付き）とレイヤーの3D高さを保存復元・v2 は空の見積で読込', () => {
+    const d = sample();
+    d.layers[0].height3d = 1200;
+    d.layers[0].base3d = 0;
+    d.estimate = { title: '外構工事', client: '山田様', overheadRate: 0.1, taxRate: 0.1, items: [
+      { id: 'e1', name: 'コンクリート', spec: 't=100mm', quantity: 2.4, unit: 'm³', unitPrice: 20000, costPrice: 15000, basis: '24m² × 0.1m',
+        source: { work: 'concrete', params: { thickness: 100 }, line: '設計数量', entityIds: ['a'] } },
+      { id: 'e2', name: '運搬費', spec: '', quantity: 1, unit: '式', unitPrice: 30000, costPrice: 25000, basis: '手入力' },
+    ] };
+    expect(parseDocument(serializeDocument(d))).toEqual(d);
+    const j = JSON.parse(serializeDocument(sample()));
+    j.version = 2;
+    delete j.document.estimate;
+    expect(parseDocument(JSON.stringify(j)).estimate.items).toEqual([]);
   });
   it('存在しないレイヤーを参照する図形は拒否', () => {
     const j = JSON.parse(serializeDocument(sample()));

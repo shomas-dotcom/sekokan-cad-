@@ -114,3 +114,22 @@ input, select { font: inherit; color: var(--text); background: #15181c; border: 
 .warn { color: #ffcc80; }
 .topbar-ai { margin-left: 12px; background: #4a148c; border-color: #ab47bc; }
 .topbar-ai.active { background: #6a1b9a; }
+.mini { font-size: 10px; padding: 0 5px; margin-left: 6px; }
+.modal.estimate { width: min(1180px, 96vw); }
+.est-head { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 8px; align-items: center; }
+.est-head input.wide { width: 220px; } .est-head input.short { width: 52px; }
+.est-table-wrap { overflow-x: auto; max-height: 46vh; border: 1px solid var(--border); border-radius: 4px; }
+.est-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.est-table th { position: sticky; top: 0; background: var(--panel2); font-weight: 600; text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.est-table td { padding: 2px 6px; border-bottom: 1px solid #262b31; white-space: nowrap; }
+.est-table td.num, .est-table input.num { text-align: right; }
+.est-table input { width: 150px; background: transparent; border: 1px solid transparent; color: var(--text); padding: 2px 4px; }
+.est-table input:hover, .est-table input:focus { border-color: var(--border); background: #15181c; }
+.est-table input.short { width: 80px; } .est-table input.tiny { width: 36px; }
+.est-table td.basis { max-width: 240px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 11px; }
+.est-table tr.unpriced td:nth-child(6) input { border-color: #ffb74d; }
+.row-actions { display: flex; gap: 2px; }
+.est-totals { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; margin-top: 10px; }
+.est-totals div { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--border); padding: 2px 0; }
+.est-totals .grand b { color: #fff; font-size: 15px; }
+.est-totals .budget b { color: #a5d6a7; }

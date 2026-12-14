@@ -1,6 +1,7 @@
 import type { Vec2 } from '../geometry/vec';
 import type { CadDocument, DrawingSettings, Entity, EntityId, Layer, LayerId, Underlay } from './types';
 import type { QuantitySettings } from './quantitySettings';
+import type { Estimate } from '../estimate/types';
 import { translateEntity } from './entityGeometry';
 
 /**
@@ -21,7 +22,9 @@ export type CadOperation =
   | { op: 'setQuantitySettings'; settings: QuantitySettings }
   | { op: 'addUnderlay'; underlay: Underlay }
   | { op: 'updateUnderlay'; id: string; patch: Partial<Omit<Underlay, 'id'>> }
-  | { op: 'deleteUnderlay'; id: string };
+  | { op: 'deleteUnderlay'; id: string }
+  | { op: 'setEstimate'; estimate: Estimate }
+  | { op: 'updateMeta'; patch: Partial<Pick<CadDocument['meta'], 'title' | 'sekono'>> };
 
 export class OperationError extends Error {}
 
@@ -68,6 +71,10 @@ const applyOne = (doc: CadDocument, o: CadOperation): CadDocument => {
       return { ...doc, underlays: doc.underlays.map((u) => (u.id === o.id ? { ...u, ...o.patch } : u)) };
     case 'deleteUnderlay':
       return { ...doc, underlays: doc.underlays.filter((u) => u.id !== o.id) };
+    case 'setEstimate':
+      return { ...doc, estimate: o.estimate };
+    case 'updateMeta':
+      return { ...doc, meta: { ...doc.meta, ...o.patch } };
   }
 };
 

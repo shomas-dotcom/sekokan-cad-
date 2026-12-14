@@ -1,13 +1,15 @@
 import type { CadDocument, Entity, HatchBoundary, Layer, LineType, Underlay } from '../model/types';
 import { DEFAULT_QUANTITY_SETTINGS, type QuantitySettings } from '../model/quantitySettings';
+import { createEmptyEstimate, type Estimate, type EstimateItem } from '../estimate/types';
+import { WORK_LABELS, type WorkType } from '../quantity/work';
 
 /**
  * SEKONO CAD 独自JSON形式（.sekono.json）
  * - 単位は常にmm。format/version で将来の形式変更に対応する。
  */
 export const FILE_FORMAT = 'sekono-cad';
-export const FILE_VERSION = 2;
-// 変更履歴: v1 = 第1段階 / v2 = 数量設定・ハッチング・角度/半径寸法・水平/垂直寸法・下図を追加（v1 は既定値で読込可）
+export const FILE_VERSION = 3;
+// 変更履歴: v1 = 第1段階 / v2 = 数量設定・ハッチング・角度/半径寸法・水平/垂直寸法・下図 / v3 = 見積・実行予算、レイヤーの3D高さ（古い版は既定値で読込可）
 
 export interface SekonoFile {
   format: typeof FILE_FORMAT;
@@ -33,6 +35,9 @@ const validateLayer = (l: unknown, i: number): Layer => {
   if (!isObj(l) || !isStr(l.id) || !isStr(l.name) || !isStr(l.color) || !LINE_TYPES.includes(l.lineType as LineType) ||
     !isNum(l.lineWeight) || typeof l.visible !== 'boolean') {
     throw new FileFormatError(`レイヤー${i + 1}の形式が正しくありません`);
+  }
+  if ((l.height3d !== undefined && !isNum(l.height3d)) || (l.base3d !== undefined && !isNum(l.base3d))) {
+    throw new FileFormatError(`レイヤー${i + 1}の3D高さが正しくありません`);
   }
   return l as unknown as Layer;
 };
@@ -120,6 +125,33 @@ export const parseDocument = (json: string): CadDocument => {
     entities,
     quantitySettings: mergeQuantitySettings(d.quantitySettings),
     underlays: Array.isArray(d.underlays) ? d.underlays.map(validateUnderlay) : [],
+    estimate: validateEstimate(d.estimate),
+  };
+};
+
+const validateEstimateItem = (v: unknown, i: number): EstimateItem => {
+  if (!isObj(v) || !isStr(v.id) || !isStr(v.name) || !isNum(v.quantity) || !isStr(v.unit) || !isNum(v.unitPrice) || !isNum(v.costPrice)) {
+    throw new FileFormatError(`見積の${i + 1}行目の形式が正しくありません`);
+  }
+  const src = v.source;
+  const okSrc = isObj(src) && isStr(src.work) && src.work in WORK_LABELS && isObj(src.params) && isStr(src.line) &&
+    Array.isArray(src.entityIds) && src.entityIds.every(isStr);
+  return {
+    id: v.id, name: v.name, spec: isStr(v.spec) ? v.spec : '', quantity: v.quantity, unit: v.unit,
+    unitPrice: v.unitPrice, costPrice: v.costPrice, basis: isStr(v.basis) ? v.basis : '',
+    ...(okSrc ? { source: { work: src.work as WorkType, params: src.params as NonNullable<EstimateItem['source']>['params'], line: src.line as string, entityIds: src.entityIds as string[] } } : {}),
+  } as EstimateItem;
+};
+
+const validateEstimate = (v: unknown): Estimate => {
+  const e = createEmptyEstimate();
+  if (!isObj(v)) return e;
+  return {
+    title: isStr(v.title) ? v.title : '',
+    client: isStr(v.client) ? v.client : '',
+    overheadRate: isNum(v.overheadRate) ? v.overheadRate : e.overheadRate,
+    taxRate: isNum(v.taxRate) ? v.taxRate : e.taxRate,
+    items: Array.isArray(v.items) ? v.items.map(validateEstimateItem) : [],
   };
 };
 

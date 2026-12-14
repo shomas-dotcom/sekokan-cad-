@@ -9,6 +9,7 @@ import { useEditorStore } from './store/editorStore';
 import { PdfExportDialog } from './ui/PdfExportDialog';
 import { PdfImportDialog } from './ui/PdfImportDialog';
 import { AiPanel } from './ui/AiPanel';
+import { EstimateDialog } from './ui/EstimateDialog';
 
 export const App = () => {
   useKeyboard();
@@ -25,6 +26,7 @@ export const App = () => {
       <BottomBar />
       {dialog === 'pdfExport' && <PdfExportDialog onClose={close} />}
       {dialog === 'pdfImport' && <PdfImportDialog onClose={close} />}
+      {dialog === 'estimate' && <EstimateDialog onClose={close} />}
     </div>
   );
 };

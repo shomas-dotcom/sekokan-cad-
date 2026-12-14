@@ -153,6 +153,7 @@ const runDef = (def: CommandDef) => {
     case 'pdfOut': return editor().set({ dialog: 'pdfExport' });
     case 'pdfIn': return editor().set({ dialog: 'pdfImport' });
     case 'ai': return editor().set({ aiOpen: true });
+    case 'estimate': return editor().set({ dialog: 'estimate' });
     case 'erase': {
       const ids = editor().selection;
       if (ids.length > 0) {

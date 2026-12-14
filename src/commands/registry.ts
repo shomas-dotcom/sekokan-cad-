@@ -22,7 +22,7 @@ export interface ActionCommand {
   kind: 'action';
   name: string;
   label: string;
-  action: 'undo' | 'redo' | 'zoomExtents' | 'erase' | 'save' | 'open' | 'new' | 'dxfIn' | 'dxfOut' | 'pdfOut' | 'pdfIn' | 'ai';
+  action: 'undo' | 'redo' | 'zoomExtents' | 'erase' | 'save' | 'open' | 'new' | 'dxfIn' | 'dxfOut' | 'pdfOut' | 'pdfIn' | 'ai' | 'estimate';
 }
 export type CommandDef = ToolCommand | ActionCommand;
 
@@ -60,6 +60,7 @@ const DEFS: (CommandDef & { aliases: string[] })[] = [
   { kind: 'action', name: 'DXFIN', label: 'DXF読込', aliases: ['DXF読込'], action: 'dxfIn' },
   { kind: 'action', name: 'DXFOUT', label: 'DXF書出', aliases: ['DXF書出'], action: 'dxfOut' },
   { kind: 'action', name: 'PLOT', label: 'PDF出力', aliases: ['PRINT', 'PDF出力', '印刷'], action: 'pdfOut' },
+  { kind: 'action', name: 'ESTIMATE', label: '見積・実行予算', aliases: ['MITSUMORI', '見積', '実行予算'], action: 'estimate' },
   { kind: 'action', name: 'AI', label: 'AI作図', aliases: ['AI作図', 'AIDRAW'], action: 'ai' },
   { kind: 'action', name: 'PDFIN', label: 'PDF取込', aliases: ['PDFIMPORT', 'PDF取込'], action: 'pdfIn' },
 ];
