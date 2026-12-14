@@ -5,6 +5,9 @@ import { rotatePoint } from '../geometry/transform';
 import { createEmptyDocument, newId } from '../model/factory';
 import type { CadDocument, Entity, EntityDraft, Layer, LineType } from '../model/types';
 import { aciToHex, intToHex } from './aci';
+import { bulgePoints, HatchHandler, type DxfHatch } from './dxfHatch';
+import { polygonArea } from '../quantity/area';
+import { estimateTextWidth, pointInPolygon } from '../model/entityGeometry';
 
 /**
  * DXF 読込。直線・連続線（ふくらみ＝円弧部分は折れ線化）・円・円弧・文字・マルチテキスト・
@@ -39,6 +42,30 @@ export const unitFactor = (insunits: number | undefined): number => {
   }
 };
 
+/** 中央値 */
+const median = (a: number[]): number => {
+  const s = [...a].sort((x, y) => x - y);
+  return s.length ? s[Math.floor(s.length / 2)] : NaN;
+};
+
+/**
+ * 単位が設定されていない（$INSUNITS が 0・なし）図面の単位を推定する。
+ * 日本の測量図などは「1 = 1m」で描かれていることが多い。表示レイヤーの文字の高さの中央値が
+ * 5 未満なら m（mm の図面なら文字は数百）と判断する。文字がなければ mm のまま。
+ */
+export const guessUnitlessFactor = (textHeights: number[]): number => {
+  if (textHeights.length < 5) return 1;
+  return median(textHeights) < 5 ? 1000 : 1;
+};
+
+/** 文字の高さ（実寸 mm）から図面の縮尺を推定（用紙上 3mm 前後になる標準の縮尺） */
+export const guessDrawingScale = (textHeightsMm: number[]): number | null => {
+  if (textHeightsMm.length < 10) return null;
+  const k = median(textHeightsMm) / 3;
+  const SCALES = [1, 2, 5, 10, 20, 50, 100, 150, 200, 250, 300, 400, 500, 600, 1000, 1500, 2000, 2500, 5000];
+  return SCALES.reduce((b, s) => (Math.abs(Math.log(s / k)) < Math.abs(Math.log(b / k)) ? s : b), 100);
+};
+
 /** MTEXT の書式コードを除去 */
 export const stripMText = (s: string): string =>
   s.replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;\\{}]*;/g, '').replace(/[{}]/g, '').replace(/\\~/g, ' ').replace(/%%[cC]/g, 'φ').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±').trim();
@@ -57,11 +84,11 @@ const mapLineType = (n?: string): LineType => {
 interface DxfEnt {
   type: string; layer?: string; vertices?: { x: number; y: number; bulge?: number }[]; shape?: boolean; closed?: boolean;
   center?: { x: number; y: number }; radius?: number; startAngle?: number; endAngle?: number;
-  startPoint?: { x: number; y: number }; position?: { x: number; y: number }; textHeight?: number; height?: number; text?: string; rotation?: number;
+  startPoint?: { x: number; y: number }; endPoint?: { x: number; y: number }; halign?: number; valign?: number; position?: { x: number; y: number }; textHeight?: number; height?: number; text?: string; rotation?: number;
   name?: string; xScale?: number; yScale?: number; block?: string;
   controlPoints?: { x: number; y: number }[]; fitPoints?: { x: number; y: number }[];
   majorAxisEndPoint?: { x: number; y: number }; axisRatio?: number;
-  extrusionDirectionZ?: number;
+  extrusionDirectionZ?: number; colorIndex?: number;
   points?: { x: number; y: number }[]; color?: number;
 }
 
@@ -89,19 +116,32 @@ export const parseLayerLineTypes = (text: string): Map<string, string> => {
 
 export interface DxfImportResult {
   doc: CadDocument;
+  /** 単位の推定など、利用者に知らせること */
+  notes: string[];
   counts: Record<string, number>;
   skipped: Record<string, number>;
 }
 
 export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult => {
   const parser = new DxfParser();
+  parser.registerEntityHandler(HatchHandler as never);
   const dxf = parser.parseSync(text) as unknown as {
     header?: Record<string, unknown>;
     entities: DxfEnt[];
     blocks?: Record<string, { entities?: DxfEnt[]; position?: { x: number; y: number } }>;
     tables?: { layer?: { layers?: Record<string, { name: string; color?: number; colorIndex?: number; visible?: boolean; lineType?: string; frozen?: boolean }> } };
   };
-  const f = unitFactor(dxf.header?.$INSUNITS as number | undefined);
+  const insunits = dxf.header?.$INSUNITS as number | undefined;
+  const notes: string[] = [];
+  let f = unitFactor(insunits);
+  if (!insunits) {
+    // 単位なし：表示レイヤーの文字の高さから m か mm かを推定する
+    const hidden = new Set(Object.values(dxf.tables?.layer?.layers ?? {}).filter((l) => l.visible === false || l.frozen).map((l) => l.name));
+    const hs = (dxf.entities ?? []).filter((e) => (e.type === 'TEXT' || e.type === 'MTEXT') && !hidden.has(e.layer ?? '0'))
+      .map((e) => e.textHeight ?? e.height ?? 0).filter((h) => h > 0);
+    f = guessUnitlessFactor(hs);
+    if (f === 1000) notes.push('単位が設定されていない図面のため、文字の大きさから「図面の 1 = 1m」と判断して mm に換算しました（違う場合は全選択して尺度変更 SC で 0.001 倍にしてください）');
+  }
   const doc = createEmptyDocument(title);
   const layers: Layer[] = [];
   const layerIdByName = new Map<string, string>();
@@ -118,7 +158,7 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
   const layerLt = parseLayerLineTypes(text);
   for (const l of Object.values(dxf.tables?.layer?.layers ?? {})) {
     l.lineType = l.lineType ?? layerLt.get(l.name);
-    const color = l.colorIndex !== undefined ? aciToHex(l.colorIndex) : l.color !== undefined ? intToHex(l.color) : '#ffffff';
+    const color = l.color !== undefined ? intToHex(l.color) : l.colorIndex !== undefined ? aciToHex(l.colorIndex) : '#ffffff';
     ensureLayer(l.name, color === '#000000' ? '#ffffff' : color, mapLineType(l.lineType), l.visible !== false && !l.frozen);
   }
   ensureLayer('0');
@@ -133,31 +173,30 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
   const uniform = (m: Mat) => Math.abs(Math.abs(m.scale.x) - Math.abs(m.scale.y)) < 1e-9;
   const mirrored = (m: Mat) => m.scale.x * m.scale.y < 0;
 
-  const bulgePoints = (a: Vec2, b: Vec2, bulge: number): Vec2[] => {
-    // ふくらみ（円弧）を折れ線化
-    const theta = 4 * Math.atan(bulge);
-    const chord = distance(a, b);
-    if (chord < 1e-12) return [];
-    const r = chord / (2 * Math.sin(theta / 2));
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const h = r * Math.cos(theta / 2);
-    const dir = { x: (b.x - a.x) / chord, y: (b.y - a.y) / chord };
-    const c = { x: mid.x - dir.y * h, y: mid.y + dir.x * h };
-    const sa = Math.atan2(a.y - c.y, a.x - c.x);
-    const n = Math.max(4, Math.ceil(Math.abs(theta) / (Math.PI / 36)));
-    const res: Vec2[] = [];
-    for (let i = 1; i < n; i++) res.push(add(c, fromPolar(Math.abs(r), sa + (theta * i) / n)));
-    return res;
-  };
 
+  /** いま処理中の図形の色（ByLayer なら undefined） */
+  let curColor: string | undefined;
+  const colorOf = (e: DxfEnt, parentColor: string | undefined): string | undefined => {
+    if (e.colorIndex === 0) return parentColor; // ByBlock
+    if (e.colorIndex === 256 || (e.colorIndex === undefined && e.color === undefined)) return undefined; // ByLayer
+    const hex = e.color !== undefined ? intToHex(e.color) : aciToHex(e.colorIndex!);
+    return hex === '#000000' ? '#ffffff' : hex;
+  };
+  const layerColor = new Map(layers.map((l) => [l.id, l.color]));
   const push = (e: EntityDraft, layer: string) => {
-    entities.push({ ...e, id: newId(), layerId: ensureLayer(layer) } as Entity);
+    const layerId = ensureLayer(layer);
+    const own = e.color ?? curColor;
+    const color = own && own !== (layerColor.get(layerId) ?? layers.find((l) => l.id === layerId)?.color) ? own : undefined;
+    const { color: _c, ...rest } = e;
+    void _c;
+    entities.push({ ...rest, ...(color ? { color } : {}), id: newId(), layerId } as Entity);
     counts[e.type] = (counts[e.type] ?? 0) + 1;
   };
 
-  const walk = (ents: DxfEnt[], m: Mat, depth: number, parentLayer?: string) => {
+  const walk = (ents: DxfEnt[], m: Mat, depth: number, parentLayer?: string, parentColor?: string) => {
     for (const e of ents) {
       const layer = !e.layer || (e.layer === '0' && parentLayer) ? (parentLayer ?? '0') : e.layer;
+      curColor = colorOf(e, parentColor);
       const flipZ = (e.extrusionDirectionZ ?? 1) < 0;
       switch (e.type) {
         case 'LINE':
@@ -197,10 +236,19 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
           break;
         case 'TEXT':
         case 'MTEXT': {
-          const p = e.startPoint ?? e.position;
+          let p = e.startPoint ?? e.position;
           const h = e.textHeight ?? e.height;
           const str = e.type === 'MTEXT' ? stripMText(e.text ?? '') : (e.text ?? '').replace(/%%[cC]/g, 'φ').replace(/%%[dD]/g, '°');
-          if (p && h && str) push({ type: 'text', position: T(m, p), text: str, height: h * Math.abs(m.scale.y) * f, rotation: degToRad(e.rotation ?? 0) + m.rot }, layer);
+          const rot = degToRad(e.rotation ?? 0);
+          // 文字の位置合わせ（中央・右・中心など）は基準点が 11 番の点になる
+          const ha = e.halign ?? 0, va = e.valign ?? 0;
+          if (e.type === 'TEXT' && p && h && e.endPoint && (ha || va) && ha !== 3 && ha !== 5) {
+            const w = estimateTextWidth(str.split('\n')[0], h);
+            const dx = ha === 1 || ha === 4 ? -w / 2 : ha === 2 ? -w : 0;
+            const dy = ha === 4 || va === 2 ? -h / 2 : va === 3 ? -h : 0;
+            p = add(e.endPoint, rotatePoint({ x: dx, y: dy }, { x: 0, y: 0 }, rot));
+          }
+          if (p && h && str) push({ type: 'text', position: T(m, p), text: str, height: h * Math.abs(m.scale.y) * f, rotation: rot + m.rot }, layer);
           break;
         }
         case 'SPLINE': {
@@ -225,6 +273,36 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
             push({ type: 'polyline', points: full ? pts.slice(0, -1) : pts, closed: full }, layer);
           }
           break;
+        case 'HATCH': {
+          const hh = e as unknown as DxfHatch;
+          // 外周と中抜き（島）を面積の大きい順に入れ子判定で分ける
+          const rings = hh.paths.map((pp) => pp.points.map((q) => T(m, q))).filter((r) => r.length >= 3)
+            .map((r) => ({ r, a: polygonArea(r) })).sort((x, y) => y.a - x.a);
+          const outers: { points: Vec2[]; holes: Vec2[][] }[] = [];
+          const placed: Vec2[][] = [];
+          for (const { r } of rings) {
+            const containing = placed.filter((q) => pointInPolygon(r[0], q));
+            if (containing.length % 2 === 1) {
+              const parent = [...outers].reverse().find((o) => pointInPolygon(r[0], o.points));
+              if (parent) parent.holes.push(r);
+            } else outers.push({ points: r, holes: [] });
+            placed.push(r);
+          }
+          const name = hh.patternName.toUpperCase();
+          const pattern = hh.solid || name === 'SOLID' ? 'solid' as const
+            : /NET|CROSS|GRID|SQUARE|ANSI37|BOX/.test(name) ? 'cross' as const
+            : /SAND|DOT|CONC|GRAVEL/.test(name) ? 'dots' as const : 'lines' as const;
+          const baseAngle = /^ANSI3/.test(name) ? 45 : 0;
+          const spacing = Math.max(0.3, (3.175 * (hh.scale || 1) * f * Math.abs(m.scale.y)) / (doc.settings.scale || 100));
+          for (const o of outers) {
+            push({
+              type: 'hatch', boundary: { kind: 'polygon', points: o.points, ...(o.holes.length ? { holes: o.holes } : {}) },
+              pattern, spacing, angle: degToRad(baseAngle + hh.angle) + m.rot,
+            }, hh.layer && !(hh.layer === '0' && parentLayer) ? hh.layer : (parentLayer ?? '0'));
+          }
+          if (outers.length === 0) skipped.HATCH = (skipped.HATCH ?? 0) + 1;
+          break;
+        }
         case 'SOLID': {
           // 塗りつぶし（点1→点2→点4→点3 の四角形、三角形は点3=点4）→ 塗りつぶしハッチング
           const q = e.points ?? [];
@@ -233,7 +311,7 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
               .filter((p, i, arr) => i === 0 || distance(p, arr[i - 1]) > 1e-9);
             if (ring.length > 2 && distance(ring[0], ring[ring.length - 1]) < 1e-9) ring.pop();
             if (ring.length >= 3) {
-              push({ type: 'hatch', boundary: { kind: 'polygon', points: ring }, pattern: 'solid', spacing: 2, angle: 0, ...(e.color !== undefined ? { color: intToHex(e.color) } : {}) }, layer);
+              push({ type: 'hatch', boundary: { kind: 'polygon', points: ring }, pattern: 'solid', spacing: 2, angle: 0 }, layer);
               break;
             }
           }
@@ -245,7 +323,8 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
           const bname = e.type === 'INSERT' ? e.name : e.block;
           const blk = bname ? dxf.blocks?.[bname] : undefined;
           if (!blk?.entities || depth > 8) { skipped[e.type] = (skipped[e.type] ?? 0) + 1; break; }
-          if (e.type === 'DIMENSION') { walk(blk.entities, m, depth + 1, layer); break; }
+          const blockColor = curColor;
+          if (e.type === 'DIMENSION') { walk(blk.entities, m, depth + 1, layer, blockColor); break; }
           const pos = e.position ?? { x: 0, y: 0 };
           const inner: Mat = {
             scale: { x: (e.xScale ?? 1), y: (e.yScale ?? 1) },
@@ -260,7 +339,7 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
             offset: T(m, pos),
             base: inner.base,
           };
-          walk(blk.entities, compose, depth + 1, layer);
+          walk(blk.entities, compose, depth + 1, layer, blockColor);
           break;
         }
         default:
@@ -272,5 +351,18 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
   doc.layers = layers;
   doc.currentLayerId = layers[0].id;
   doc.entities = entities;
-  return { doc, counts, skipped };
+  // 文字の大きさから縮尺を推定（寸法・新しい文字の大きさに使う）
+  const visibleIds = new Set(layers.filter((l) => l.visible).map((l) => l.id));
+  const scale = guessDrawingScale(entities.filter((e) => e.type === 'text' && visibleIds.has(e.layerId)).map((e) => (e.type === 'text' ? e.height : 0)));
+  if (scale && scale !== doc.settings.scale) {
+    // ハッチングの間隔（用紙上mm）は読込時の縮尺で求めたので、新しい縮尺に合わせ直す
+    const k = doc.settings.scale / scale;
+    for (let i = 0; i < entities.length; i++) {
+      const e = entities[i];
+      if (e.type === 'hatch') entities[i] = { ...e, spacing: Math.max(0.3, e.spacing * k) };
+    }
+    doc.settings = { ...doc.settings, scale };
+    notes.push(`文字の大きさから縮尺を 1/${scale} にしました（画面下の「縮尺」で変更できます）`);
+  }
+  return { doc, counts, skipped, notes };
 };

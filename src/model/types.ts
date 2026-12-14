@@ -13,6 +13,8 @@ export type LayerId = string;
 interface EntityBase {
   id: EntityId;
   layerId: LayerId;
+  /** 図形ごとの色（#RRGGBB）。省略時はレイヤーの色（DWG/DXF の ByLayer） */
+  color?: string;
 }
 
 export interface LineEntity extends EntityBase {
@@ -91,7 +93,8 @@ export interface RadialDimensionEntity extends EntityBase {
 export type HatchPattern = 'solid' | 'lines' | 'cross' | 'dots';
 
 export type HatchBoundary =
-  | { kind: 'polygon'; points: Vec2[] }
+  /** holes: 中抜き（島）。面積から差し引き、塗り・模様も描かない */
+  | { kind: 'polygon'; points: Vec2[]; holes?: Vec2[][] }
   | { kind: 'circle'; center: Vec2; radius: number };
 
 /** ハッチング（境界の面積を数量に使う） */
@@ -103,8 +106,6 @@ export interface HatchEntity extends EntityBase {
   spacing: number;
   /** パターンの角度（ラジアン） */
   angle: number;
-  /** 塗りの色（省略時はレイヤー色） */
-  color?: string;
 }
 
 export type Entity =

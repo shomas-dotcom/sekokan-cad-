@@ -61,4 +61,37 @@ const log = s.log.join('\n');
 check('読込のログ', /JWW（Jw_cad/.test(log), s.log.slice(-1)[0]);
 await page.screenshot({ path: `${OUT}/p6-02-jww.png` });
 
+// 大きな図面（10万本の線・色付き・ハッチング）を読み込んで操作できるか
+{
+  const body = [];
+  for (let i = 0; i < 100000; i++) {
+    const x = (i % 400) * 1000, y = Math.floor(i / 400) * 1000;
+    body.push('0', 'LINE', '8', `L${i % 50}`, '62', String(1 + (i % 7)), '10', String(x), '20', String(y), '11', String(x + 800), '21', String(y + 600));
+  }
+  for (let i = 0; i < 2000; i++) body.push('0', 'TEXT', '8', 'TXT', '10', String(i * 200), '20', '-2000', '40', '350', '1', `No.${i}`);
+  body.push('0', 'HATCH', '8', 'H', '62', '3', '2', 'SOLID', '70', '1', '91', '1', '92', '3', '72', '0', '73', '1', '93', '4',
+    '10', '0', '20', '0', '10', '20000', '20', '0', '10', '20000', '20', '20000', '10', '0', '20', '20000', '97', '0', '75', '0', '76', '1', '98', '0');
+  const big = `${OUT}/big.dxf`;
+  fs.writeFileSync(big, ['0', 'SECTION', '2', 'ENTITIES', ...body, '0', 'ENDSEC', '0', 'EOF'].join('\n'));
+  await page.evaluate(() => window.__sekono.useDocumentStore.getState().markSaved());
+  const t0 = Date.now();
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), cmd('IMPORT')]);
+  await fc.setFiles(big);
+  await page.waitForFunction(() => window.__sekono.useDocumentStore.getState().doc.entities.length > 100000, null, { timeout: 60000 });
+  const loadMs = Date.now() - t0;
+  check('10万図形の DXF を 30 秒以内に読込', loadMs < 30000, `${loadMs}ms`);
+  const st = await state();
+  check('ハッチング（HATCH）を読込', st.entities.some((e) => e.type === 'hatch' && e.pattern === 'solid' && e.color === '#00ff00'));
+  check('図形ごとの色を読込', st.entities.some((e) => e.type === 'line' && e.color === '#ff0000'));
+  const box = await page.locator('[data-testid=cad-canvas]').boundingBox();
+  const t1 = Date.now();
+  await page.mouse.move(box.x + 400, box.y + 300);
+  await page.mouse.wheel(0, -400);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const zoomMs = Date.now() - t1;
+  check('拡大縮小が 1.5 秒以内に描き直される', zoomMs < 1500, `${zoomMs}ms`);
+  check('自動保存を省いたことを知らせる', st.log.some((l) => l.includes('自動保存は行いません')) || (await state()).log.some((l) => l.includes('自動保存は行いません')));
+  await page.screenshot({ path: `${OUT}/p6-05-big.png` });
+}
+
 await finish();

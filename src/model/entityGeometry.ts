@@ -77,7 +77,7 @@ export const snapCandidates = (e: Entity): SnapCandidate[] => {
   }
 };
 
-const pointInPolygon = (p: Vec2, pts: Vec2[]): boolean => {
+export const pointInPolygon = (p: Vec2, pts: Vec2[]): boolean => {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const a = pts[i];
@@ -88,7 +88,7 @@ const pointInPolygon = (p: Vec2, pts: Vec2[]): boolean => {
 };
 
 export const pointInBoundary = (p: Vec2, b: HatchBoundary): boolean =>
-  b.kind === 'circle' ? distance(p, b.center) <= b.radius : pointInPolygon(p, b.points);
+  b.kind === 'circle' ? distance(p, b.center) <= b.radius : pointInPolygon(p, b.points) && !(b.holes ?? []).some((h) => pointInPolygon(p, h));
 
 /** 閉じた図形の境界（ハッチング・面積用）。閉じていなければ null */
 export const closedBoundaryOf = (e: Entity): HatchBoundary | null => {

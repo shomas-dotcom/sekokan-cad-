@@ -108,7 +108,7 @@ export const jwwToDocument = (src: JwwReadDocument, title = 'JWW取込'): JwwImp
   const palette = src.header.palette?.pen_colors ?? JW_DEFAULT_PEN_COLORS;
   const counts: Record<string, number> = {};
   const skipped: Record<string, number> = {};
-  const drafts: { e: EntityDraft; key: string }[] = [];
+  const drafts: { e: EntityDraft; key: string; pen: number }[] = [];
   const stats = new Map<string, { colors: Map<number, number>; styles: Map<number, number> }>();
   const bump = (m: Map<number, number>, k: number) => m.set(k, (m.get(k) ?? 0) + 1);
 
@@ -116,7 +116,7 @@ export const jwwToDocument = (src: JwwReadDocument, title = 'JWW取込'): JwwImp
 
   const emit = (e: EntityDraft, base: JwwBase) => {
     const key = `${base.layer_group}:${base.layer}`;
-    drafts.push({ e, key });
+    drafts.push({ e, key, pen: base.pen_color });
     counts[e.type] = (counts[e.type] ?? 0) + 1;
     let s = stats.get(key);
     if (!s) stats.set(key, (s = { colors: new Map(), styles: new Map() }));
@@ -233,7 +233,15 @@ export const jwwToDocument = (src: JwwReadDocument, title = 'JWW取込'): JwwImp
     });
   }
   if (layers.length === 0) layers.push(...doc.layers);
-  const entities: Entity[] = drafts.map(({ e, key }) => ({ ...e, id: newId(), layerId: idByKey.get(key)! }) as Entity);
+  const colorByKey = new Map(layers.map((l, i) => [keys[i], l.color]));
+  const entities: Entity[] = drafts.map(({ e, key, pen }) => {
+    // レイヤーの代表色と違う線色の図形は、図形ごとの色を持たせる（ソリッドは自分の色を持つ）
+    const own = e.color ?? (pen >= 1 && pen <= 9 ? screenColor(pen, palette) : undefined);
+    const color = own && own !== colorByKey.get(key) ? own : undefined;
+    const { color: _c, ...rest } = e;
+    void _c;
+    return { ...rest, ...(color ? { color } : {}), id: newId(), layerId: idByKey.get(key)! } as Entity;
+  });
   const wg = groups[src.header.write_layer_group] ?? groups[0];
   const current = idByKey.get(`${src.header.write_layer_group}:${wg?.write_layer ?? 0}`) ?? layers[0].id;
   const scale = wg?.scale && wg.scale >= 1 ? Math.round(wg.scale) : doc.settings.scale;
@@ -338,7 +346,7 @@ export const documentToJww = (doc: CadDocument, template: JwwWriteDocument): { j
     const baseFor = (lt: LineType, color: string, style = true) => ({
       group: 0, pen_style: style ? LINE_TYPE_PEN[lt] : 1, pen_color: nearestPenColor(color), pen_width: 0, layer: l, layer_group: g, flag: 0,
     });
-    const lineBase = baseFor(layer.lineType, layer.color);
+    const lineBase = baseFor(layer.lineType, e.color ?? layer.color);
     const seg = (a: Vec2, b: Vec2, base = lineBase) => {
       const p = P(a), q = P(b);
       if (distance(p, q) < 1e-9) return;
@@ -388,7 +396,7 @@ export const documentToJww = (doc: CadDocument, template: JwwWriteDocument): { j
         }
         break;
       }
-      case 'text': text(e.position, e.text, e.height, e.rotation, layer.color); break;
+      case 'text': text(e.position, e.text, e.height, e.rotation, e.color ?? layer.color); break;
       default:
         // 寸法・ハッチングは線・文字・塗り（SOLID）に分解して書き出す
         for (const it of entityToPlotItems(e, layer, doc.settings)) {

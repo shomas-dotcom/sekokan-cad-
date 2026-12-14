@@ -3,7 +3,8 @@ import { distance } from '../geometry/vec';
 import { intersectPrimitives } from '../geometry/intersect';
 import type { Entity } from './types';
 import type { SnapCandidate, SnapKind } from './entityGeometry';
-import { entityBBox, snapCandidates, toPrimitives } from './entityGeometry';
+import { distanceToEntity, snapCandidates, toPrimitives } from './entityGeometry';
+import { entitiesIn } from './spatialIndex';
 
 export type SnapSettings = Record<SnapKind, boolean>;
 
@@ -29,26 +30,21 @@ export const findSnap = (
   tolerance: number,
   settings: SnapSettings = DEFAULT_SNAP,
 ): SnapCandidate | null => {
-  const near = entities.filter((e) => {
-    const b = entityBBox(e);
-    return !!b && cursor.x >= b.minX - tolerance && cursor.x <= b.maxX + tolerance &&
-      cursor.y >= b.minY - tolerance && cursor.y <= b.maxY + tolerance;
-  });
+  // 外接矩形がカーソル±吸着距離と重なる図形だけを調べる（空間索引。円の中心も外接矩形の内側にある）
+  const near = entitiesIn(entities, { minX: cursor.x - tolerance, minY: cursor.y - tolerance, maxX: cursor.x + tolerance, maxY: cursor.y + tolerance });
   const cands: SnapCandidate[] = [];
   for (const e of near) for (const c of snapCandidates(e)) if (settings[c.kind]) cands.push(c);
-  // 円の中心はバウンディングボックス外になることがないが、カーソル近くの円以外も中心へ吸着できるよう全図形を対象にする
-  if (settings.center) {
-    for (const e of entities) if (!near.includes(e) && (e.type === 'circle' || e.type === 'arc')) cands.push({ kind: 'center', point: e.center });
-  }
   if (settings.intersection) {
-    const prims = near.map(toPrimitives);
-    for (let i = 0; i < near.length; i++) {
+    // 吸着距離内の交点は、カーソルから吸着距離内を通る2図形の交点に限られる
+    const onCursor = near.filter((e) => distanceToEntity(e, cursor) <= tolerance).slice(0, 200);
+    const prims = onCursor.map(toPrimitives);
+    for (let i = 0; i < onCursor.length; i++) {
       // 同一図形内（連続線の隣接しない辺同士など）
       const pi = prims[i];
       for (let a = 0; a < pi.length; a++) for (let b = a + 2; b < pi.length; b++) {
         for (const pt of intersectPrimitives(pi[a], pi[b])) cands.push({ kind: 'intersection', point: pt });
       }
-      for (let j = i + 1; j < near.length; j++) {
+      for (let j = i + 1; j < onCursor.length; j++) {
         for (const p of pi) for (const q of prims[j]) {
           for (const pt of intersectPrimitives(p, q)) cands.push({ kind: 'intersection', point: pt });
         }

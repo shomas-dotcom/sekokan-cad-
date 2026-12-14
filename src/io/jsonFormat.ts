@@ -45,6 +45,7 @@ const validateLayer = (l: unknown, i: number): Layer => {
 const validateEntity = (e: unknown, i: number): Entity => {
   const bad = () => new FileFormatError(`図形${i + 1}の形式が正しくありません`);
   if (!isObj(e) || !isStr(e.id) || !isStr(e.layerId)) throw bad();
+  if (e.color !== undefined && !(isStr(e.color) && /^#[0-9a-fA-F]{6}$/.test(e.color))) throw bad();
   switch (e.type) {
     case 'line':
       if (!isVec(e.p1) || !isVec(e.p2)) throw bad();
@@ -73,7 +74,8 @@ const validateEntity = (e: unknown, i: number): Entity => {
       break;
     case 'hatch': {
       const b = e.boundary as HatchBoundary | undefined;
-      const okB = isObj(b) && ((b.kind === 'polygon' && Array.isArray(b.points) && b.points.every(isVec)) ||
+      const okB = isObj(b) && ((b.kind === 'polygon' && Array.isArray(b.points) && b.points.every(isVec) &&
+        (b.holes === undefined || (Array.isArray(b.holes) && b.holes.every((h) => Array.isArray(h) && h.every(isVec))))) ||
         (b.kind === 'circle' && isVec(b.center) && isNum(b.radius)));
       if (!okB || !['solid', 'lines', 'cross', 'dots'].includes(e.pattern as string) || !isNum(e.spacing) || !isNum(e.angle)) throw bad();
       break;

@@ -2,7 +2,7 @@ import type { Vec2 } from '../geometry/vec';
 import { add, fromPolar, normalize, perp, scale, sub, ccwSweep } from '../geometry/vec';
 import type { BBox } from '../geometry/viewport';
 import { angularValueDeg, computeDimension, computeRadialDimension, formatAngle, formatDimension } from '../geometry/dimension';
-import { clipSegmentToCircle, clipSegmentToPolygon, hatchDots, hatchLines } from '../geometry/hatch';
+import { clipSegmentToCircle, clipSegmentToRings, hatchDots, hatchLines } from '../geometry/hatch';
 import { entityBBox, pointInBoundary } from '../model/entityGeometry';
 import type { DrawingSettings, Entity, Layer, LineType } from '../model/types';
 
@@ -21,7 +21,7 @@ const arcPoints = (c: Vec2, r: number, start: number, sweep: number): Vec2[] => 
 };
 
 export const entityToPlotItems = (e: Entity, layer: Layer, settings: DrawingSettings): PlotItem[] => {
-  const color = layer.color;
+  const color = e.color ?? layer.color;
   const weight = layer.lineWeight;
   const lt = layer.lineType;
   const path = (pts: Vec2[], closed = false, lineType: LineType = lt): PlotItem => ({ kind: 'path', pts, closed, color, weight, lineType });
@@ -99,7 +99,7 @@ export const entityToPlotItems = (e: Entity, layer: Layer, settings: DrawingSett
       const res: PlotItem[] = [];
       for (const a of angles) {
         for (const [p, q] of hatchLines(box, a, sp, 5000)) {
-          const segs = b.kind === 'circle' ? clipSegmentToCircle(p, q, b.center, b.radius) : clipSegmentToPolygon(p, q, b.points);
+          const segs = b.kind === 'circle' ? clipSegmentToCircle(p, q, b.center, b.radius) : clipSegmentToRings(p, q, [b.points, ...(b.holes ?? [])]);
           for (const sg of segs) res.push({ kind: 'path', pts: sg, closed: false, color: c, weight: 0.13, lineType: 'continuous' });
         }
       }

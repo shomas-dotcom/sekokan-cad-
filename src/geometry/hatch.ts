@@ -36,11 +36,14 @@ export const hatchDots = (box: BBox, spacing: number, maxDots = 6000): Vec2[] =>
 };
 
 /** 線分を多角形の内側部分だけに切り取る（偶奇規則） */
-export const clipSegmentToPolygon = (a: Vec2, b: Vec2, poly: Vec2[]): [Vec2, Vec2][] => {
+export const clipSegmentToPolygon = (a: Vec2, b: Vec2, poly: Vec2[]): [Vec2, Vec2][] => clipSegmentToRings(a, b, [poly]);
+
+/** 線分を複数の輪（外周＋中抜き）の内側部分だけに切り取る（偶奇規則） */
+export const clipSegmentToRings = (a: Vec2, b: Vec2, rings: Vec2[][]): [Vec2, Vec2][] => {
   const ts: number[] = [];
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  for (let i = 0; i < poly.length; i++) {
+  for (const poly of rings) for (let i = 0; i < poly.length; i++) {
     const p = poly[i];
     const q = poly[(i + 1) % poly.length];
     const ex = q.x - p.x;

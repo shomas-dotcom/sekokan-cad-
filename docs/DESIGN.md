@@ -61,6 +61,14 @@ AutoCAD に近い基本操作、土木・外構専用機能、AI 作図を統合
 - **DWG（AutoCAD）**：acad-ts でブラウザ内変換。書出しは 2010 形式、読込は 2000〜2018 系。図形の対応は DXF 入出力を経由（`src/io/dwg.ts`）。
 - **JWW（Jw_cad）**：同梱の ezjww（WASM）で読み書き。用紙mm × レイヤグループ縮尺 = 実寸mm。対応表は `src/io/jww.ts` と ROADMAP。
 
+## 6.1 大きな図面（数十万図形）
+- 読込は Web Worker（`src/io/importWorker.ts`）で行い、画面を止めない。
+- 空間索引（`src/model/spatialIndex.ts`、一様グリッド）で、描画・クリック選択・範囲選択・スナップは近くの図形だけを調べる。
+- 描画は `src/render/FastEntityLayer.tsx` がレイヤー・色ごとに Canvas へ一括で描く（表示範囲外・0.4px 未満・2px 未満の文字は省略）。寸法だけ従来の部品で描く。
+- 2万図形を超える図面はブラウザ内の自動保存を行わない（保存領域の上限のため。ログで知らせる）。
+- 単位が設定されていない DXF/DWG は、文字の高さから「1 = 1m」かを推定して mm に換算し、縮尺も推定する（ログで知らせる）。
+- 本番ビルドはクラス名を残す（acad-ts がクラス名で DXF の種類を判定するため。`vite.config.ts`）。
+
 ## 7. 品質
-- 単体テスト（Vitest、133件）: 座標変換・寸法・面積・延長・体積・材料数量・見積・PDF/DXF/DWG/JWW 往復・AI 解析・Claude 応答・3D 変換・保存復元・入力解析・スナップ・操作。
-- ブラウザ操作テスト（Playwright + Chrome、110項目）: `e2e/smoke.mjs`（基本）、`phase2.mjs`（編集・数量）、`phase3.mjs`（PDF・DXF）、`phase4ai.mjs`（AI作図）、`phase4est.mjs`（見積）、`phase5.mjs`（3D）、`phase6cad.mjs`（DWG・JWW 書出し→読込）。
+- 単体テスト（Vitest、145件）: 座標変換・寸法・面積・延長・体積・材料数量・見積・PDF/DXF/DWG/JWW 往復・AI 解析・Claude 応答・3D 変換・保存復元・入力解析・スナップ・操作。
+- ブラウザ操作テスト（Playwright + Chrome、115項目）: `e2e/smoke.mjs`（基本）、`phase2.mjs`（編集・数量）、`phase3.mjs`（PDF・DXF）、`phase4ai.mjs`（AI作図）、`phase4est.mjs`（見積）、`phase5.mjs`（3D）、`phase6cad.mjs`（DWG・JWW 書出し→読込）。

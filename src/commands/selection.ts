@@ -3,12 +3,13 @@ import type { BBox } from '../geometry/viewport';
 import { bboxInside } from '../geometry/measure';
 import { distanceToEntity, entityBBox, entityCrossesBox } from '../model/entityGeometry';
 import type { Entity, EntityId } from '../model/types';
+import { entitiesIn } from '../model/spatialIndex';
 
 /** クリック位置に最も近い図形（tolerance mm 以内） */
 export const pickEntity = (entities: Entity[], p: Vec2, tolerance: number): Entity | null => {
   let best: Entity | null = null;
   let bestD = tolerance;
-  for (const e of entities) {
+  for (const e of entitiesIn(entities, { minX: p.x - tolerance, minY: p.y - tolerance, maxX: p.x + tolerance, maxY: p.y + tolerance })) {
     const d = distanceToEntity(e, p);
     if (d <= bestD) { bestD = d; best = e; }
   }
@@ -23,7 +24,7 @@ export const pickEntity = (entities: Entity[], p: Vec2, tolerance: number): Enti
 export const boxSelect = (entities: Entity[], a: Vec2, b: Vec2): EntityId[] => {
   const crossing = b.x < a.x;
   const box: BBox = { minX: Math.min(a.x, b.x), minY: Math.min(a.y, b.y), maxX: Math.max(a.x, b.x), maxY: Math.max(a.y, b.y) };
-  return entities
+  return entitiesIn(entities, box)
     .filter((e) => {
       const bb = entityBBox(e);
       if (!bb) return false;

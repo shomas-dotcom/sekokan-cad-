@@ -25,7 +25,7 @@ export const exportDxf = (doc: CadDocument): string => {
   const layerById = new Map(doc.layers.map((l) => [l.id, l]));
   for (const e of doc.entities) {
     const layer = layerById.get(e.layerId)!;
-    const o = { layerName: layerName.get(e.layerId) };
+    const o = { layerName: layerName.get(e.layerId), ...(e.color && e.color !== layer.color ? { trueColor: String(TrueColor.fromHex(e.color)) } : {}) };
     switch (e.type) {
       case 'line':
         dxf.addLine(point3d(e.p1.x, e.p1.y), point3d(e.p2.x, e.p2.y), o);

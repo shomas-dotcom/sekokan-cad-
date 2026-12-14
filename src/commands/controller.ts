@@ -1,7 +1,6 @@
 import type { Vec2 } from '../geometry/vec';
 import { fitBox, screenLengthToWorld } from '../geometry/viewport';
-import { mergeBBox } from '../geometry/measure';
-import { entityBBox, translateEntity } from '../model/entityGeometry';
+import { translateEntity } from '../model/entityGeometry';
 import { newId } from '../model/factory';
 import { applyOrtho, findSnap } from '../model/snap';
 import type { Entity, EntityDraft } from '../model/types';
@@ -12,6 +11,7 @@ import { normalizeInput, parsePointInput } from './inputParser';
 import type { Tool, ToolContext, ToolStep } from './tool';
 import { fileActions } from '../io/fileActions';
 import { pickEntity } from './selection';
+import { entitiesIn, spatialIndexOf } from '../model/spatialIndex';
 import { EraseTool } from './tools/editTools';
 import { GripEditTool } from './tools/annotateTools';
 import { gripPoints } from '../model/entityGeometry';
@@ -31,10 +31,15 @@ export const PICK_APERTURE_PX = 6;
 const editor = () => useEditorStore.getState();
 const docState = () => useDocumentStore.getState();
 
-const visibleEntities = (): Entity[] => {
+/** 表示中レイヤーの図形。図面が変わらない限り同じ配列を返す（空間索引のキャッシュが効くように） */
+let visCache: { entities: Entity[]; layers: unknown; result: Entity[] } | null = null;
+export const visibleEntities = (): Entity[] => {
   const { doc } = docState();
+  if (visCache && visCache.entities === doc.entities && visCache.layers === doc.layers) return visCache.result;
   const visible = new Set(doc.layers.filter((l) => l.visible).map((l) => l.id));
-  return doc.entities.filter((e) => visible.has(e.layerId));
+  const result = doc.layers.every((l) => l.visible) ? doc.entities : doc.entities.filter((e) => visible.has(e.layerId));
+  visCache = { entities: doc.entities, layers: doc.layers, result };
+  return result;
 };
 
 export const ctx: ToolContext = {
@@ -61,7 +66,9 @@ export const ctx: ToolContext = {
   visibleEntities: () => visibleEntities(),
   pickEntity(p, filter) {
     const tol = screenLengthToWorld(editor().viewport, PICK_APERTURE_PX);
-    return pickEntity(visibleEntities().filter((e) => !filter || filter(e)), p, tol);
+    if (!filter) return pickEntity(visibleEntities(), p, tol);
+    const near = entitiesIn(visibleEntities(), { minX: p.x - tol, minY: p.y - tol, maxX: p.x + tol, maxY: p.y + tol });
+    return pickEntity(near.filter(filter), p, tol);
   },
   replaceEntities(entities, label) {
     docState().dispatch([{ op: 'replaceEntities', entities }], label);
@@ -111,7 +118,7 @@ export const cancelCommand = (): void => {
 
 export const zoomExtents = (): void => {
   const ents = visibleEntities();
-  const box = ents.reduce((b, e) => mergeBBox(b, entityBBox(e)), null as ReturnType<typeof entityBBox>);
+  const box = spatialIndexOf(ents).extents;
   const { width, height } = editor().canvasSize;
   editor().set({ viewport: fitBox(box ?? { minX: 0, minY: 0, maxX: 20000, maxY: 15000 }, width, height) });
 };

@@ -24,7 +24,11 @@ export const isClosedEntity = (e: Entity): boolean =>
 export const entityArea = (e: Entity): number | null => {
   if (e.type === 'circle') return circleArea(e.radius);
   if (e.type === 'polyline' && e.closed && e.points.length >= 3) return polygonArea(e.points);
-  if (e.type === 'hatch') return e.boundary.kind === 'circle' ? circleArea(e.boundary.radius) : polygonArea(e.boundary.points);
+  if (e.type === 'hatch') {
+    const b = e.boundary;
+    if (b.kind === 'circle') return circleArea(b.radius);
+    return Math.max(0, polygonArea(b.points) - (b.holes ?? []).reduce((s, h) => s + polygonArea(h), 0));
+  }
   return null;
 };
 

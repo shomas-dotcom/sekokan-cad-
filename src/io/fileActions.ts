@@ -3,14 +3,29 @@ import { useEditorStore } from '../store/editorStore';
 import { createEmptyDocument } from '../model/factory';
 import { parseDocument, serializeDocument, FileFormatError } from './jsonFormat';
 import { downloadBlob, downloadText, pickBinaryFile, pickTextFile } from './browserFile';
-import type { CadDocument } from '../model/types';
+import type { CadImportResult } from './cadImport';
 
-/** ファイルの中身から図面形式を判定（拡張子は信用しない） */
-export const detectCadFormat = (data: ArrayBuffer): 'jww' | 'dwg' | 'dxf' => {
-  const head = String.fromCharCode(...new Uint8Array(data.slice(0, 8)));
-  if (head === 'JwwData.') return 'jww';
-  if (/^AC10\d\d/.test(head.slice(0, 6))) return 'dwg';
-  return 'dxf';
+export { detectCadFormat } from './cadFormat';
+
+/** 読込は Web Worker で行う（使えない環境ではその場で行う） */
+const importInWorker = async (data: ArrayBuffer, title: string): Promise<CadImportResult> => {
+  let worker: Worker | null = null;
+  try {
+    worker = new Worker(new URL('./importWorker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    const { importCadFile } = await import('./cadImport');
+    return importCadFile(data, title);
+  }
+  try {
+    return await new Promise<CadImportResult>((resolve, reject) => {
+      worker!.onmessage = (ev: MessageEvent<{ ok: boolean; res?: CadImportResult; error?: string }>) =>
+        (ev.data.ok ? resolve(ev.data.res!) : reject(new Error(ev.data.error)));
+      worker!.onerror = (ev) => reject(new Error(ev.message || '読込処理でエラーが発生しました'));
+      worker!.postMessage({ data, title }, [data]);
+    });
+  } finally {
+    worker.terminate();
+  }
 };
 
 const log = (s: string) => useEditorStore.getState().appendLog(s);
@@ -46,30 +61,20 @@ export const fileActions = {
     if (!f) return;
     const { dirty } = useDocumentStore.getState();
     if (dirty && !window.confirm('保存していない変更があります。破棄して図面を開きますか？')) return;
-    const kind = detectCadFormat(f.data);
     const title = f.name.replace(/\.(dxf|dwg|jww)$/i, '');
+    const t0 = performance.now();
+    const big = f.data.byteLength > 2_000_000;
+    if (big) log(`読込中: ${f.name}（${(f.data.byteLength / 1e6).toFixed(1)}MB。大きな図面は数十秒かかります）`);
     try {
-      let res: { doc: CadDocument; skipped: Record<string, number> };
-      let label: string;
-      if (kind === 'jww') {
-        const { importJww } = await import('./jwwFile');
-        res = await importJww(f.data, title);
-        label = `JWW（Jw_cad、縮尺 1/${res.doc.settings.scale}）`;
-      } else if (kind === 'dwg') {
-        const { importDwg } = await import('./dwg');
-        const r = importDwg(f.data, title);
-        res = r;
-        label = `DWG（${r.version}）`;
-      } else {
-        const { importDxf, decodeDxf } = await import('./dxfImport');
-        res = importDxf(decodeDxf(f.data), title);
-        label = 'DXF';
-      }
+      const res = await importInWorker(f.data, title);
+      const label = res.label;
       useDocumentStore.getState().load(res.doc);
       useDocumentStore.setState({ dirty: true });
       useEditorStore.getState().set({ selection: [] });
       const skipped = Object.entries(res.skipped).map(([k, v]) => `${k}×${v}`).join('、');
-      log(`${label} を読み込みました: ${f.name}（図形 ${res.doc.entities.length} 個、レイヤー ${res.doc.layers.length}）${skipped ? ` 未対応で省略: ${skipped}` : ''}`);
+      const sec = big ? `、${((performance.now() - t0) / 1000).toFixed(1)}秒` : '';
+      log(`${label} を読み込みました: ${f.name}（図形 ${res.doc.entities.length.toLocaleString()} 個、レイヤー ${res.doc.layers.length}${sec}）${skipped ? ` 未対応で省略: ${skipped}` : ''}`);
+      res.notes.forEach(log);
       const { zoomExtents } = await import('../commands/controller');
       zoomExtents();
     } catch (e) {

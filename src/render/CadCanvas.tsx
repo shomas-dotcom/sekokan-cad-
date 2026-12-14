@@ -7,9 +7,10 @@ import { gripPoints } from '../model/entityGeometry';
 import { SNAP_LABELS } from '../model/snap';
 import { useDocumentStore } from '../store/documentStore';
 import { useEditorStore } from '../store/editorStore';
-import { tryStartGripEdit, zoomExtents, isSelectingMode, onCanvasEnter, onCanvasPoint, onCursorMove } from '../commands/controller';
+import { tryStartGripEdit, zoomExtents, visibleEntities as visibleOf, isSelectingMode, onCanvasEnter, onCanvasPoint, onCursorMove } from '../commands/controller';
 import { boxSelect, pickEntity } from '../commands/selection';
 import { EntityShape } from './EntityShape';
+import { FastEntityLayer, FAST_TYPES } from './FastEntityLayer';
 import { GridLayer } from './GridLayer';
 import { UnderlayLayer } from './UnderlayLayer';
 import { COLORS, layerStroke } from './style';
@@ -41,11 +42,17 @@ export const CadCanvas = () => {
   }, []);
 
   const layerMap = useMemo(() => new Map(doc.layers.map((l) => [l.id, l])), [doc.layers]);
-  const visibleEntities = useMemo(
-    () => doc.entities.filter((e) => layerMap.get(e.layerId)?.visible),
-    [doc.entities, layerMap],
-  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const visibleEntities = useMemo(() => visibleOf(), [doc.entities, doc.layers]);
   const selSet = useMemo(() => new Set(selection), [selection]);
+  /** 一括描画しない図形（寸法）。数が少ない */
+  const otherEntities = useMemo(() => visibleEntities.filter((e) => !FAST_TYPES.has(e.type)), [visibleEntities]);
+  /** グリップを出す選択図形（多すぎるときは出さない） */
+  const selected = useMemo(() => {
+    if (selection.length === 0 || selection.length > 300) return [];
+    const byId = new Map(visibleEntities.map((e) => [e.id, e]));
+    return selection.map((id) => byId.get(id)).filter((e): e is NonNullable<typeof e> => !!e);
+  }, [selection, visibleEntities]);
 
   const pointerOf = (evt: Konva.KonvaEventObject<MouseEvent | WheelEvent>): Vec2 | null => {
     const p = evt.target.getStage()?.getPointerPosition();
@@ -123,7 +130,6 @@ export const CadCanvas = () => {
 
   const { width, height } = canvasSize;
   const cs = cursor ? worldToScreen(viewport, cursor) : hoverScreen;
-  const selected = visibleEntities.filter((e) => selSet.has(e.id));
 
   return (
     <div
@@ -136,14 +142,15 @@ export const CadCanvas = () => {
       <Stage width={width} height={height} onWheel={handleWheel} onMouseDown={handleDown} onMouseMove={handleMove} onMouseUp={handleUp}>
         <GridLayer viewport={viewport} width={width} height={height} visible={gridVisible} />
         {doc.underlays.length > 0 && <UnderlayLayer underlays={doc.underlays} viewport={viewport} />}
+        <FastEntityLayer entities={visibleEntities} layerMap={layerMap} viewport={viewport} width={width} height={height} selSet={selSet} settings={doc.settings} />
         <Layer listening={false}>
-          {visibleEntities.map((e) => (
+          {otherEntities.map((e) => (
             <EntityShape
               key={e.id}
               entity={e}
               viewport={viewport}
               settings={doc.settings}
-              style={selSet.has(e.id) ? { stroke: COLORS.selection, strokeWidth: 2, dash: [6, 4] } : layerStroke(layerMap.get(e.layerId))}
+              style={selSet.has(e.id) ? { stroke: COLORS.selection, strokeWidth: 2, dash: [6, 4] } : { ...layerStroke(layerMap.get(e.layerId)), ...(e.color ? { stroke: e.color } : {}) }}
             />
           ))}
         </Layer>

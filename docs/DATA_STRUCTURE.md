@@ -36,7 +36,9 @@
 | `dimension` | `p1`, `p2`, `offset`, `orientation?`, `textHeight?` | 平行（aligned）・水平・垂直。寸法値は毎回計算 |
 | `angularDim` | `center`, `startAngle`, `endAngle`, `radius` | 角度寸法 |
 | `radialDim` | `center`, `radius`, `angle`, `diameter` | 半径・直径寸法 |
-| `hatch` | `boundary`（polygon `points[]` / circle）, `pattern`, `spacing`, `angle`, `color?` | 面積は境界から計算 |
+| `hatch` | `boundary`（polygon `points[]`・`holes?[][]`（中抜き） / circle）, `pattern`, `spacing`, `angle` | 面積は境界から中抜きを引いて計算 |
+
+全図形共通で `color?`（#RRGGBB、省略時はレイヤー色。DWG/DXF の図形ごとの色）を持てる。
 
 ## 変更操作（CadOperation）— `src/model/operations.ts`
 `addEntities` / `deleteEntities` / `replaceEntities` / `translateEntities` / `addLayer` / `updateLayer` / `deleteLayer` / `setCurrentLayer` / `updateSettings` / `setQuantitySettings` / `addUnderlay` / `updateUnderlay` / `deleteUnderlay` / `setEstimate` / `updateMeta`
