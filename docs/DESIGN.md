@@ -19,7 +19,7 @@ AutoCAD に近い基本操作、土木・外構専用機能、AI 作図を統合
                           ▼
          documentStore（図面＝model/types）  ←─ AI指示解析 (src/ai)：ルール解析 / Claude → AiAction → CadOperation
                           │
-     ファイル入出力 (src/io)：JSON・PDF出力/取込・DXF読込/書出      3D表示 (src/view3d)：three.js
+     ファイル入出力 (src/io)：JSON・PDF・DXF/DWG/JWW 入出力     3D表示 (src/view3d)：three.js
                           │
          座標・図形計算 (src/geometry) ← すべての土台（純粋関数）
 ```
@@ -32,7 +32,7 @@ AutoCAD に近い基本操作、土木・外構専用機能、AI 作図を統合
 | 作図・編集コマンド | `src/commands` | コマンド解析・各ツール・選択・スナップ・グリップ編集 |
 | 土木設計 | `src/civil` | 排水勾配（%・‰・1:n）、管底高 |
 | 数量計算 | `src/quantity` | 延長・面積・体積、材料数量（コンクリート・砕石・アスファルト・ブロック・排水管）、工種別 `workLines` |
-| ファイル入出力 | `src/io` | 独自JSON・自動保存、PDF縮尺出力、PDF取込（下図・ベクター図形化）、DXF入出力 |
+| ファイル入出力 | `src/io` | 独自JSON・自動保存、PDF縮尺出力、PDF取込（下図・ベクター図形化）、DXF・DWG（acad-ts）・JWW（ezjww）の入出力 |
 | AI指示解析 | `src/ai` | 日本語ルール解析、Claude 連携、`AiAction` の検証・変換、提案 |
 | 見積連携 | `src/estimate` | 見積・実行予算の計算、再計算、単価マスタ、CSV、セコノ連携 JSON |
 | 3D表示 | `src/view3d` | 2D→3D 変換（純粋関数）と three.js 表示、レイヤー高さ設定 |
@@ -58,8 +58,9 @@ AutoCAD に近い基本操作、土木・外構専用機能、AI 作図を統合
 ## 6. 外部連携
 - **Claude API**（任意）：利用者の API キーでブラウザから直接呼ぶ。送るのは指示文・レイヤー名・図形の範囲のみ。モデル `claude-opus-5-5`。
 - **セコノ**：`sekono-cad-estimate` v1 JSON（品目・数量・単価・金額・根拠・図形ID・合計）。セコノの取込仕様確定後に合わせて直接送信を実装する。
-- **DWG**：ROADMAP の調査結果のとおり未対応（DXF で代替）。
+- **DWG（AutoCAD）**：acad-ts でブラウザ内変換。書出しは 2010 形式、読込は 2000〜2018 系。図形の対応は DXF 入出力を経由（`src/io/dwg.ts`）。
+- **JWW（Jw_cad）**：同梱の ezjww（WASM）で読み書き。用紙mm × レイヤグループ縮尺 = 実寸mm。対応表は `src/io/jww.ts` と ROADMAP。
 
 ## 7. 品質
-- 単体テスト（Vitest、116件）: 座標変換・寸法・面積・延長・体積・材料数量・見積・PDF/DXF 往復・AI 解析・Claude 応答・3D 変換・保存復元・入力解析・スナップ・操作。
-- ブラウザ操作テスト（Playwright + Chrome、94項目）: `e2e/smoke.mjs`（基本）、`phase2.mjs`（編集・数量）、`phase3.mjs`（PDF・DXF）、`phase4ai.mjs`（AI作図）、`phase4est.mjs`（見積）、`phase5.mjs`（3D）。
+- 単体テスト（Vitest、133件）: 座標変換・寸法・面積・延長・体積・材料数量・見積・PDF/DXF/DWG/JWW 往復・AI 解析・Claude 応答・3D 変換・保存復元・入力解析・スナップ・操作。
+- ブラウザ操作テスト（Playwright + Chrome、110項目）: `e2e/smoke.mjs`（基本）、`phase2.mjs`（編集・数量）、`phase3.mjs`（PDF・DXF）、`phase4ai.mjs`（AI作図）、`phase4est.mjs`（見積）、`phase5.mjs`（3D）、`phase6cad.mjs`（DWG・JWW 書出し→読込）。

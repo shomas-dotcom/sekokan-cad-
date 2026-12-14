@@ -35,11 +35,12 @@
 
 ## ファイル形式
 - 独自JSON（`src/io/jsonFormat.ts`）。`format: "sekono-cad"`, `version`（現在 3）, `units: "mm"`。
-- PDF 出力 `src/io/pdfExport.ts`（文字は日本語フォントが無いため画像で描く）、PDF 取込 `src/io/pdfImport.ts`＋`pdfVectors.ts`、DXF `src/io/dxfImport.ts` / `dxfExport.ts`。
+- PDF 出力 `src/io/pdfExport.ts`（文字は日本語フォントが無いため画像で描く）、PDF 取込 `src/io/pdfImport.ts`＋`pdfVectors.ts`、DXF `src/io/dxfImport.ts` / `dxfExport.ts`、DWG `src/io/dwg.ts`（acad-ts。DXF を経由して読み書き）、JWW `src/io/jww.ts`（変換・WASM なしでテスト可）＋ `jwwFile.ts`（同梱 ezjww の WASM 読込）。
+- `src/io/vendor/ezjww/` は ezjww（MIT）の生成物。手で編集しない（作り直し方は同フォルダの README.md）。
 - データ構造を変えるときは `FILE_VERSION` を上げ、旧バージョンの読込（移行処理）を追加する。既存ファイルを読めなくしない。
 
 ## テスト
-- `npm test`（Vitest）: 座標変換・寸法・面積・延長・体積・材料数量・見積金額・PDF/DXF 往復・AI 解析・Claude 応答の検証（偽の fetch）・3D 変換・保存復元。計算処理を変えたら必ずテストを追加・更新する。
+- `npm test`（Vitest）: 座標変換・寸法・面積・延長・体積・材料数量・見積金額・PDF/DXF/DWG/JWW 往復・AI 解析・Claude 応答の検証（偽の fetch）・3D 変換・保存復元。計算処理を変えたら必ずテストを追加・更新する。
 - `npm run test:e2e`: 実ブラウザ操作の確認（`npm run dev` 起動中に実行。`e2e/*.mjs`、Claude 通信はブラウザ内で偽の応答に差し替え）。日本語のダウンロード名を確かめるため、Linux では `LANG=C.UTF-8` で実行する。
 - 変更後は `npm run typecheck && npm test` が通ること。UI を変えたら E2E も通すこと。
 

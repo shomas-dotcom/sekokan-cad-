@@ -22,7 +22,7 @@ export interface ActionCommand {
   kind: 'action';
   name: string;
   label: string;
-  action: 'undo' | 'redo' | 'zoomExtents' | 'erase' | 'save' | 'open' | 'new' | 'dxfIn' | 'dxfOut' | 'pdfOut' | 'pdfIn' | 'ai' | 'estimate' | 'view3d';
+  action: 'undo' | 'redo' | 'zoomExtents' | 'erase' | 'save' | 'open' | 'new' | 'dxfIn' | 'dxfOut' | 'cadIn' | 'dwgOut' | 'jwwOut' | 'pdfOut' | 'pdfIn' | 'ai' | 'estimate' | 'view3d';
 }
 export type CommandDef = ToolCommand | ActionCommand;
 
@@ -59,6 +59,9 @@ const DEFS: (CommandDef & { aliases: string[] })[] = [
   { kind: 'action', name: 'NEW', label: '新規', aliases: ['新規'], action: 'new' },
   { kind: 'action', name: 'DXFIN', label: 'DXF読込', aliases: ['DXF読込'], action: 'dxfIn' },
   { kind: 'action', name: 'DXFOUT', label: 'DXF書出', aliases: ['DXF書出'], action: 'dxfOut' },
+  { kind: 'action', name: 'IMPORT', label: '図面読込（DXF・DWG・JWW）', aliases: ['DWGIN', 'JWWIN', '読込', 'DWG読込', 'JWW読込'], action: 'cadIn' },
+  { kind: 'action', name: 'DWGOUT', label: 'DWG書出（AutoCAD）', aliases: ['DWG書出'], action: 'dwgOut' },
+  { kind: 'action', name: 'JWWOUT', label: 'JWW書出（Jw_cad）', aliases: ['JWW書出'], action: 'jwwOut' },
   { kind: 'action', name: 'PLOT', label: 'PDF出力', aliases: ['PRINT', 'PDF出力', '印刷'], action: 'pdfOut' },
   { kind: 'action', name: 'ESTIMATE', label: '見積・実行予算', aliases: ['MITSUMORI', '見積', '実行予算'], action: 'estimate' },
   { kind: 'action', name: '3D', label: '3D表示', aliases: ['VIEW3D', '3D表示'], action: 'view3d' },

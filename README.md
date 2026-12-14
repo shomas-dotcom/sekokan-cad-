@@ -21,7 +21,7 @@ npm run dev
 |---|---|
 | `npm run build` | 型チェック＋本番ビルド（`dist/`） |
 | `npm run preview` | ビルド結果の確認 |
-| `npm test` | 自動テスト（座標・寸法・面積・延長・体積・材料数量・見積・PDF/DXF・AI解析・3D変換・保存復元など） |
+| `npm test` | 自動テスト（座標・寸法・面積・延長・体積・材料数量・見積・PDF/DXF/DWG/JWW・AI解析・3D変換・保存復元など） |
 | `npm run typecheck` | 型チェックのみ |
 | `npm run test:e2e` | 実ブラウザでの操作テスト（`npm run dev` 起動中に別ターミナルで実行。Chrome のパスは `CHROME` 環境変数で指定） |
 
@@ -61,6 +61,9 @@ npm run dev
 | PDFIN | | PDF取込（下図・図形化） |
 | UNDERLAYSCALE / UNDERLAYMOVE | US / UM | 下図の縮尺合わせ / 移動 |
 | DXFIN / DXFOUT | | DXF読込 / 書出 |
+| IMPORT | DWGIN, JWWIN, 読込 | 図面読込（DXF・DWG・JWW をファイルの中身で判定） |
+| DWGOUT | DWG書出 | DWG 書出（AutoCAD 2010 形式） |
+| JWWOUT | JWW書出 | JWW 書出（Jw_cad 用） |
 | AI | AI作図 | AI作図パネル |
 | ESTIMATE | 見積 | 見積・実行予算 |
 | 3D | 3D表示 | 3D表示の切替 |
@@ -82,4 +85,4 @@ npm run dev
 - [docs/DATA_STRUCTURE.md](docs/DATA_STRUCTURE.md) データ構造
 
 ## 使用ライブラリとライセンス
-React / Konva / Zustand / jsPDF / dxf-parser / @tarikjabiri/dxf / three.js / @anthropic-ai/sdk（MIT）、pdf.js（Apache-2.0）。GPL のライブラリは使っていません。
+React / Konva / Zustand / jsPDF / dxf-parser / @tarikjabiri/dxf / three.js / @anthropic-ai/sdk / @node-projects/acad-ts（DWG）/ ezjww（JWW、`src/io/vendor/ezjww` に同梱）（MIT）、pdf.js（Apache-2.0）。GPL のライブラリは使っていません。

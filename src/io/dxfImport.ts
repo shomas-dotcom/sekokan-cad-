@@ -62,6 +62,7 @@ interface DxfEnt {
   controlPoints?: { x: number; y: number }[]; fitPoints?: { x: number; y: number }[];
   majorAxisEndPoint?: { x: number; y: number }; axisRatio?: number;
   extrusionDirectionZ?: number;
+  points?: { x: number; y: number }[]; color?: number;
 }
 
 /** dxf-parser はレイヤーの線種を読まないため、LAYER テーブルから直接読む */
@@ -224,6 +225,21 @@ export const importDxf = (text: string, title = 'DXF取込'): DxfImportResult =>
             push({ type: 'polyline', points: full ? pts.slice(0, -1) : pts, closed: full }, layer);
           }
           break;
+        case 'SOLID': {
+          // 塗りつぶし（点1→点2→点4→点3 の四角形、三角形は点3=点4）→ 塗りつぶしハッチング
+          const q = e.points ?? [];
+          if (q.length >= 3) {
+            const ring = [q[0], q[1], q[3] ?? q[2], q[2]].map((p) => T(m, p))
+              .filter((p, i, arr) => i === 0 || distance(p, arr[i - 1]) > 1e-9);
+            if (ring.length > 2 && distance(ring[0], ring[ring.length - 1]) < 1e-9) ring.pop();
+            if (ring.length >= 3) {
+              push({ type: 'hatch', boundary: { kind: 'polygon', points: ring }, pattern: 'solid', spacing: 2, angle: 0, ...(e.color !== undefined ? { color: intToHex(e.color) } : {}) }, layer);
+              break;
+            }
+          }
+          skipped[e.type] = (skipped[e.type] ?? 0) + 1;
+          break;
+        }
         case 'INSERT':
         case 'DIMENSION': {
           const bname = e.type === 'INSERT' ? e.name : e.block;

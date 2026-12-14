@@ -60,8 +60,10 @@ export const TopBar = () => {
           { label: '保存（JSON）', shortcut: 'Ctrl+S', onClick: () => runCommand('SAVE') },
           { label: 'PDF出力（縮尺指定）…', shortcut: 'Ctrl+P', onClick: () => runCommand('PLOT') },
           { label: 'PDF取込（下図・図形化）…', onClick: () => runCommand('PDFIN') },
-          { label: 'DXF読込…', onClick: () => runCommand('DXFIN') },
+          { label: '図面読込（DXF・DWG・JWW）…', onClick: () => runCommand('IMPORT') },
           { label: 'DXF書出', onClick: () => runCommand('DXFOUT') },
+          { label: 'DWG書出（AutoCAD）', onClick: () => runCommand('DWGOUT') },
+          { label: 'JWW書出（Jw_cad）', onClick: () => runCommand('JWWOUT') },
           { label: '見積・実行予算…', onClick: () => runCommand('ESTIMATE') },
         ]} />
         <Menu title="編集" items={[

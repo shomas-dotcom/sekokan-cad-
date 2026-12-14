@@ -67,3 +67,19 @@ describe('DXF 入出力', () => {
     expect(stripMText('{\\fMS Gothic|b0;側溝}\\PU型 %%c300')).toBe('側溝 U型 φ300');
   });
 });
+
+describe('DXF の SOLID（塗りつぶし）', () => {
+  it('塗りつぶしハッチングとして取り込み、面積を数量に使える', () => {
+    const solid = (pts: number[][]) => ['0', 'SOLID', '8', '舗装', ...pts.flatMap((p, i) => [`1${i}`, String(p[0]), `2${i}`, String(p[1]), `3${i}`, '0'])];
+    const text = ['0', 'SECTION', '2', 'ENTITIES',
+      ...solid([[0, 0], [4000, 0], [0, 2000], [4000, 2000]]), // 四角形（点1,2,4,3 の順）
+      ...solid([[0, 0], [1000, 0], [0, 1000], [0, 1000]]), // 三角形
+      '0', 'ENDSEC', '0', 'EOF'].join('\n');
+    const { doc } = importDxf(text);
+    const hs = doc.entities.filter((e) => e.type === 'hatch');
+    expect(hs).toHaveLength(2);
+    const areas = hs.map((h) => (h.type === 'hatch' && h.boundary.kind === 'polygon' ? Math.abs(h.boundary.points.reduce((s, p, i, a) => s + p.x * a[(i + 1) % a.length].y - a[(i + 1) % a.length].x * p.y, 0) / 2) : 0));
+    expect(areas).toEqual([8_000_000, 500_000]);
+    expect(doc.layers.some((l) => l.name === '舗装')).toBe(true);
+  });
+});

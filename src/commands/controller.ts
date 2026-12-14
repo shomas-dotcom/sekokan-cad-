@@ -150,6 +150,9 @@ const runDef = (def: CommandDef) => {
     case 'new': return void fileActions.newDocument();
     case 'dxfIn': return void fileActions.importDxf();
     case 'dxfOut': return void fileActions.exportDxf();
+    case 'cadIn': return void fileActions.importCad();
+    case 'dwgOut': return void fileActions.exportDwg();
+    case 'jwwOut': return void fileActions.exportJww();
     case 'pdfOut': return editor().set({ dialog: 'pdfExport' });
     case 'pdfIn': return editor().set({ dialog: 'pdfImport' });
     case 'ai': return editor().set({ aiOpen: true });
