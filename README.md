@@ -6,7 +6,10 @@
 - Node.js 20 以上（22 で動作確認）
 - PC版 Chrome / Edge（推奨。音声入力は Chrome・Edge・Safari）
 
-## 起動方法
+## すぐに使う
+https://shomas-dotcom.github.io/sekokan-cad-/ （GitHub Pages。`main` に push すると `.github/workflows/pages.yml` で自動更新）
+
+## 起動方法（開発用）
 ```bash
 npm install
 npm run dev
