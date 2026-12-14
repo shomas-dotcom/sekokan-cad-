@@ -152,6 +152,7 @@ const runDef = (def: CommandDef) => {
     case 'dxfOut': return void fileActions.exportDxf();
     case 'pdfOut': return editor().set({ dialog: 'pdfExport' });
     case 'pdfIn': return editor().set({ dialog: 'pdfImport' });
+    case 'ai': return editor().set({ aiOpen: true });
     case 'erase': {
       const ids = editor().selection;
       if (ids.length > 0) {

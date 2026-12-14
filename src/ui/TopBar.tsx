@@ -48,7 +48,7 @@ const zoomCenter = (factor: number) => {
 /** 上部：メニュー・作図ツール */
 export const TopBar = () => {
   const { past, future, dirty, doc } = useDocumentStore();
-  const { selection, gridVisible, activeCommand } = useEditorStore();
+  const { selection, gridVisible, activeCommand, aiOpen } = useEditorStore();
   const log = useEditorStore((s) => s.appendLog);
   return (
     <header className="topbar">
@@ -85,6 +85,7 @@ export const TopBar = () => {
           ].forEach(log) },
           { label: '未実装の機能（第2段階以降）', onClick: () => log(`未実装: ${NOT_IMPLEMENTED.join('、')}`) },
         ]} />
+        <button className={`topbar-ai ${aiOpen ? 'active' : ''}`} onClick={() => useEditorStore.getState().set({ aiOpen: !aiOpen })} data-testid="open-ai" title="日本語・音声で作図（AI）">✦ AI作図</button>
         <span className="doc-title">{doc.meta.title}{dirty ? ' *' : ''}</span>
       </div>
       <div className="toolbar">

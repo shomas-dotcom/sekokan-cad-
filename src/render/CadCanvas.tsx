@@ -21,7 +21,7 @@ const DRAG_THRESHOLD_PX = 4;
 export const CadCanvas = () => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const doc = useDocumentStore((s) => s.doc);
-  const { viewport, canvasSize, selection, preview, snapHit, cursor, selectionBox, gridVisible, set } = useEditorStore();
+  const { viewport, canvasSize, selection, preview, snapHit, cursor, selectionBox, gridVisible, aiPreview, set } = useEditorStore();
   const [panning, setPanning] = useState<Vec2 | null>(null);
   const downRef = useRef<{ screen: Vec2; shift: boolean } | null>(null);
   const [hoverScreen, setHoverScreen] = useState<Vec2 | null>(null);
@@ -154,6 +154,10 @@ export const CadCanvas = () => {
               return <Rect key={`${e.id}-g${i}`} x={s.x - 4} y={s.y - 4} width={8} height={8} fill={COLORS.grip} listening={false} />;
             }),
           )}
+          {aiPreview.map((e) => (
+            <EntityShape key={`ai-${e.id}`} entity={e} viewport={viewport} settings={doc.settings}
+              style={{ stroke: COLORS.aiPreview, strokeWidth: 2 }} />
+          ))}
           {preview.map((e, i) => (
             <EntityShape key={`pv${i}`} entity={e} viewport={viewport} settings={doc.settings}
               style={{ stroke: COLORS.preview, strokeWidth: 1, dash: [6, 4] }} />

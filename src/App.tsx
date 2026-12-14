@@ -8,17 +8,19 @@ import { useAutosave } from './ui/useAutosave';
 import { useEditorStore } from './store/editorStore';
 import { PdfExportDialog } from './ui/PdfExportDialog';
 import { PdfImportDialog } from './ui/PdfImportDialog';
+import { AiPanel } from './ui/AiPanel';
 
 export const App = () => {
   useKeyboard();
   useAutosave();
   const dialog = useEditorStore((s) => s.dialog);
+  const aiOpen = useEditorStore((s) => s.aiOpen);
   const close = () => useEditorStore.getState().set({ dialog: null });
   return (
     <div className="app">
       <TopBar />
       <LeftToolbar />
-      <main className="canvas-wrap"><CadCanvas /></main>
+      <main className="canvas-wrap"><CadCanvas />{aiOpen && <AiPanel />}</main>
       <RightPanel />
       <BottomBar />
       {dialog === 'pdfExport' && <PdfExportDialog onClose={close} />}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useDocumentStore } from '../store/documentStore';
 import { useEditorStore } from '../store/editorStore';
-import { entityArea, entityLength, volumeFromArea } from '../quantity';
+import { dedupeAreaEntities, entityArea, entityLength, volumeFromArea } from '../quantity';
 import { asphalt, blockWall, concreteByArea, concreteByLength, crushedStone, drainPipe, type QuantityLine } from '../quantity/materials';
 import { downstreamElevation, percentToPermille, slopePercent } from '../civil/drainage';
 import { parseNumber } from '../commands/inputParser';
@@ -57,6 +57,9 @@ export const QuantityPanel = () => {
   for (const e of sel) {
     const l = entityLength(e);
     if (l !== null) { len += l; lenCount++; }
+  }
+  const { entities: areaEnts, skipped: dupHatch } = dedupeAreaEntities(sel);
+  for (const e of areaEnts) {
     const a = entityArea(e);
     if (a !== null) { area += a; areaCount++; }
   }
@@ -141,6 +144,7 @@ export const QuantityPanel = () => {
         <div className="props" data-testid="quantity">
           <div className="prop-row"><span>延長合計</span><span data-testid="q-length">{fmtM(len)}（{lenCount}本）</span></div>
           <div className="prop-row"><span>面積合計</span><span data-testid="q-area">{areaCount > 0 ? `${fmtM2(area)}（${areaCount}図形）` : '閉じた図形なし'}</span></div>
+          {dupHatch > 0 && <p className="muted">※ 境界と同じ範囲のハッチング {dupHatch} 個は面積を重複して数えていません</p>}
           {body}
         </div>
       )}

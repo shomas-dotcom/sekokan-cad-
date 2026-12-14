@@ -97,3 +97,20 @@ input, select { font: inherit; color: var(--text); background: #15181c; border: 
 .result-box { background: #15181c; border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
 .result-box .prop-row > span:last-child { font-weight: 600; color: #fff; }
 .formula { color: var(--muted); font-size: 11px; }
+/* AI作図パネル（図面の上に浮かせ、プレビューが見えるよう左上に置く） */
+.ai-panel { position: absolute; top: 8px; left: 8px; width: 380px; max-height: calc(100% - 16px); overflow-y: auto; z-index: 20; background: var(--panel); border: 1px solid #ab47bc; border-radius: 6px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 6px; }
+.ai-input { width: 100%; box-sizing: border-box; resize: vertical; background: #15181c; color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px; font: inherit; }
+.ai-key input[type=password] { width: 100%; box-sizing: border-box; }
+.ai-key p, .ai-proposal p { margin: 2px 0; font-size: 11px; }
+.ai-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+.ai-buttons button.active { background: #6a1b9a; border-color: #ce93d8; }
+.ai-examples { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 11px; padding: 2px 6px; border-radius: 10px; }
+.ai-proposal { background: #15181c; border: 1px solid #ab47bc; border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+.ai-summary { font-weight: 600; color: #e1bee7; }
+.ai-actions { margin: 0; padding-left: 20px; font-size: 12px; max-height: 180px; overflow-y: auto; }
+.ai-applied { display: flex; align-items: center; gap: 8px; color: #a5d6a7; }
+.error { color: #ef9a9a; margin: 2px 0; }
+.warn { color: #ffcc80; }
+.topbar-ai { margin-left: 12px; background: #4a148c; border-color: #ab47bc; }
+.topbar-ai.active { background: #6a1b9a; }

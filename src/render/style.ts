@@ -19,6 +19,8 @@ export const COLORS = {
   axisY: '#2f5b34',
   selection: '#ffa726',
   preview: '#90caf9',
+  /** AI作図の提案（適用前） */
+  aiPreview: '#e040fb',
   grip: '#42a5f5',
   snap: '#ffeb3b',
   crosshair: '#c9d1d9',

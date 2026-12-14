@@ -13,6 +13,7 @@
     "test:e2e": "node e2e/smoke.mjs && node e2e/phase2.mjs && node e2e/phase3.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@tarikjabiri/dxf": "^2.10.1",
     "dxf-parser": "^1.1.2",
     "jspdf": "^4.2.1",

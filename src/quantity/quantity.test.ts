@@ -72,3 +72,17 @@ describe('体積計算', () => {
     expect(roundTo(2.675, 2)).toBe(2.68);
   });
 });
+
+describe('面積の重複除外', () => {
+  it('ハッチングとその境界の長方形を両方選んでも 1 回だけ数える', async () => {
+    const { dedupeAreaEntities, totalArea } = await import('./area');
+    const pts = [{ x: 0, y: 0 }, { x: 6000, y: 0 }, { x: 6000, y: 4000 }, { x: 0, y: 4000 }];
+    const rect = { id: 'r', layerId: '0', type: 'polyline' as const, closed: true, points: pts };
+    const hatch = { id: 'h', layerId: '0', type: 'hatch' as const, pattern: 'lines' as const, spacing: 3, angle: 0, boundary: { kind: 'polygon' as const, points: [pts[2], pts[3], pts[0], pts[1]] } };
+    const other = { id: 'h2', layerId: '0', type: 'hatch' as const, pattern: 'lines' as const, spacing: 3, angle: 0, boundary: { kind: 'polygon' as const, points: pts.map((p) => ({ x: p.x + 10000, y: p.y })) } };
+    const r = dedupeAreaEntities([rect, hatch, other]);
+    expect(r.skipped).toBe(1);
+    expect(totalArea(r.entities)).toBe(48_000_000);
+  });
+});
+

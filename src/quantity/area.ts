@@ -31,3 +31,23 @@ export const entityArea = (e: Entity): number | null => {
 /** 複数図形の面積合計(mm²)。閉じた図形のみ合算 */
 export const totalArea = (entities: Entity[]): number =>
   entities.reduce((s, e) => s + (entityArea(e) ?? 0), 0);
+
+/** 境界の同一判定用キー（点の順序・始点・向きに依存しない、0.5mm 単位） */
+const boundaryKey = (e: Entity): string | null => {
+  const r = (v: number) => Math.round(v * 2);
+  if (e.type === 'circle') return `c:${r(e.center.x)},${r(e.center.y)},${r(e.radius)}`;
+  if (e.type === 'hatch' && e.boundary.kind === 'circle') return `c:${r(e.boundary.center.x)},${r(e.boundary.center.y)},${r(e.boundary.radius)}`;
+  const pts = e.type === 'hatch' && e.boundary.kind === 'polygon' ? e.boundary.points : e.type === 'polyline' && e.closed ? e.points : null;
+  if (!pts) return null;
+  return `p:${pts.map((p) => `${r(p.x)},${r(p.y)}`).sort().join(';')}`;
+};
+
+/**
+ * 面積の重複を除いた図形（ハッチングと、その境界になっている閉じた図形を両方選んだときは1つとして数える）。
+ * 数量の二重計上を防ぐ。
+ */
+export const dedupeAreaEntities = (entities: Entity[]): { entities: Entity[]; skipped: number } => {
+  const keys = new Set(entities.filter((e) => e.type !== 'hatch').map(boundaryKey).filter((k): k is string => k !== null));
+  const out = entities.filter((e) => e.type !== 'hatch' || !keys.has(boundaryKey(e) ?? ''));
+  return { entities: out, skipped: entities.length - out.length };
+};

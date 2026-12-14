@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Vec2 } from '../geometry/vec';
 import type { Viewport } from '../geometry/viewport';
-import type { EntityDraft, EntityId } from '../model/types';
+import type { Entity, EntityDraft, EntityId } from '../model/types';
 import type { SnapCandidate } from '../model/entityGeometry';
 import { DEFAULT_SNAP, type SnapSettings } from '../model/snap';
 import type { HatchOptions } from '../commands/tools/annotateTools';
@@ -27,9 +27,15 @@ export interface EditorState {
   prompt: string;
   log: string[];
   /** 表示中のダイアログ */
-  dialog: null | 'pdfExport' | 'pdfImport';
+  dialog: null | 'pdfExport' | 'pdfImport' | 'estimate';
   /** ハッチングの既定値 */
   hatchDefaults: HatchOptions;
+  /** AI作図パネルの表示 */
+  aiOpen: boolean;
+  /** AI作図の提案（適用前のプレビュー。図面には入っていない） */
+  aiPreview: Entity[];
+  /** 3D表示 */
+  view3d: boolean;
   /** コマンド入力欄の文字列 */
   commandText: string;
   set: (patch: Partial<EditorState>) => void;
@@ -54,8 +60,11 @@ export const useEditorStore = create<EditorState>((set) => ({
   prompt: DEFAULT_PROMPT,
   commandText: '',
   dialog: null,
+  aiOpen: false,
+  aiPreview: [],
+  view3d: false,
   hatchDefaults: { pattern: 'lines', spacing: 3, angle: Math.PI / 4 },
-  log: ['SEKONO CAD 第1段階へようこそ。コマンド（例: LINE, L, RECT, CIRCLE, MOVE）を入力してください。'],
+  log: ['SEKONO CAD へようこそ。コマンド（例: LINE, L, RECT, CIRCLE, MOVE）を入力するか、上の「AI作図」で日本語の指示から作図できます。'],
   set: (patch) => set(patch),
   appendLog: (line) => set((s) => ({ log: [...s.log, line].slice(-200) })),
 }));
