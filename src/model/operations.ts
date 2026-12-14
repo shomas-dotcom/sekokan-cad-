@@ -1,5 +1,6 @@
 import type { Vec2 } from '../geometry/vec';
 import type { CadDocument, DrawingSettings, Entity, EntityId, Layer, LayerId } from './types';
+import type { QuantitySettings } from './quantitySettings';
 import { translateEntity } from './entityGeometry';
 
 /**
@@ -16,7 +17,8 @@ export type CadOperation =
   | { op: 'updateLayer'; id: LayerId; patch: Partial<Omit<Layer, 'id'>> }
   | { op: 'deleteLayer'; id: LayerId }
   | { op: 'setCurrentLayer'; id: LayerId }
-  | { op: 'updateSettings'; patch: Partial<DrawingSettings> };
+  | { op: 'updateSettings'; patch: Partial<DrawingSettings> }
+  | { op: 'setQuantitySettings'; settings: QuantitySettings };
 
 export class OperationError extends Error {}
 
@@ -55,6 +57,8 @@ const applyOne = (doc: CadDocument, o: CadOperation): CadDocument => {
       return { ...doc, currentLayerId: o.id };
     case 'updateSettings':
       return { ...doc, settings: { ...doc.settings, ...o.patch } };
+    case 'setQuantitySettings':
+      return { ...doc, quantitySettings: o.settings };
   }
 };
 

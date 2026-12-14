@@ -1,4 +1,5 @@
 import type { CadDocument, Layer } from './types';
+import { DEFAULT_QUANTITY_SETTINGS } from './quantitySettings';
 
 let counter = 0;
 /** 一意なID（時刻＋乱数＋連番） */
@@ -21,5 +22,6 @@ export const createEmptyDocument = (title = '無題の図面'): CadDocument => {
     layers: createDefaultLayers(),
     currentLayerId: 'layer_0',
     entities: [],
+    quantitySettings: structuredClone(DEFAULT_QUANTITY_SETTINGS),
   };
 };

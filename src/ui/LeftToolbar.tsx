@@ -1,6 +1,6 @@
 import { cancelCommand, runCommand, zoomExtents } from '../commands/controller';
 import { useEditorStore } from '../store/editorStore';
-import { DRAW_TOOLS, EDIT_TOOLS } from './toolDefs';
+import { EDIT_TOOLS } from './toolDefs';
 
 /** 左側：作図・編集ツール */
 export const LeftToolbar = () => {
@@ -21,13 +21,6 @@ export const LeftToolbar = () => {
       ))}
       <button className="side-btn" title="元に戻す（Ctrl+Z）" onClick={() => runCommand('UNDO')}><span className="tool-icon">↶</span><span>戻す</span></button>
       <button className="side-btn" title="やり直し（Ctrl+Y）" onClick={() => runCommand('REDO')}><span className="tool-icon">↷</span><span>進む</span></button>
-      <div className="tool-group-title">作図</div>
-      {DRAW_TOOLS.map((t) => (
-        <button key={t.command} className={`side-btn ${activeCommand === t.label ? 'active' : ''}`} title={`${t.label}（${t.command}）`}
-          onClick={() => runCommand(t.command)}>
-          <span className="tool-icon">{t.icon}</span><span>{t.label}</span>
-        </button>
-      ))}
       <div className="tool-group-title">表示</div>
       <button className="side-btn" title="全体表示（Z）" onClick={zoomExtents}><span className="tool-icon">⤢</span><span>全体</span></button>
       {selection.length > 0 && (

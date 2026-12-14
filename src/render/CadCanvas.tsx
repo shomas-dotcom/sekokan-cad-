@@ -3,11 +3,11 @@ import { Stage, Layer, Line, Rect, Circle, Text, Group } from 'react-konva';
 import type Konva from 'konva';
 import type { Vec2 } from '../geometry/vec';
 import { pan, screenLengthToWorld, screenToWorld, worldToScreen, zoomAt } from '../geometry/viewport';
-import { snapCandidates } from '../model/entityGeometry';
+import { gripPoints } from '../model/entityGeometry';
 import { SNAP_LABELS } from '../model/snap';
 import { useDocumentStore } from '../store/documentStore';
 import { useEditorStore } from '../store/editorStore';
-import { zoomExtents, isSelectingMode, onCanvasEnter, onCanvasPoint, onCursorMove } from '../commands/controller';
+import { tryStartGripEdit, zoomExtents, isSelectingMode, onCanvasEnter, onCanvasPoint, onCursorMove } from '../commands/controller';
 import { boxSelect, pickEntity } from '../commands/selection';
 import { EntityShape } from './EntityShape';
 import { GridLayer } from './GridLayer';
@@ -75,6 +75,7 @@ export const CadCanvas = () => {
       if (c) onCanvasPoint(c);
       return;
     }
+    if (!evt.evt.shiftKey && tryStartGripEdit(screenToWorld(useEditorStore.getState().viewport, p))) return;
     downRef.current = { screen: p, shift: evt.evt.shiftKey };
   };
 
@@ -146,8 +147,8 @@ export const CadCanvas = () => {
         </Layer>
         <Layer listening={false}>
           {selected.flatMap((e) =>
-            snapCandidates(e).map((c, i) => {
-              const s = worldToScreen(viewport, c.point);
+            gripPoints(e).map((g, i) => {
+              const s = worldToScreen(viewport, g);
               return <Rect key={`${e.id}-g${i}`} x={s.x - 4} y={s.y - 4} width={8} height={8} fill={COLORS.grip} listening={false} />;
             }),
           )}

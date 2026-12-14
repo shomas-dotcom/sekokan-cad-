@@ -1,4 +1,5 @@
 import type { Vec2 } from '../geometry/vec';
+import type { QuantitySettings } from './quantitySettings';
 
 /**
  * 図面データ構造（すべての長さはmm、角度はラジアン・反時計回り、Y軸上向き）。
@@ -61,9 +62,53 @@ export interface DimensionEntity extends EntityBase {
   offset: number;
   /** 文字高さ(mm)。省略時は図面設定から算出 */
   textHeight?: number;
+  /** aligned=平行寸法（既定）、horizontal=水平寸法、vertical=垂直寸法 */
+  orientation?: 'aligned' | 'horizontal' | 'vertical';
 }
 
-export type Entity = LineEntity | PolylineEntity | CircleEntity | ArcEntity | TextEntity | DimensionEntity;
+/** 角度寸法：中心から startAngle→endAngle（反時計回り）の角度を radius の位置に表示 */
+export interface AngularDimensionEntity extends EntityBase {
+  type: 'angularDim';
+  center: Vec2;
+  startAngle: number;
+  endAngle: number;
+  radius: number;
+  textHeight?: number;
+}
+
+/** 半径・直径寸法 */
+export interface RadialDimensionEntity extends EntityBase {
+  type: 'radialDim';
+  center: Vec2;
+  radius: number;
+  /** 寸法線の向き（ラジアン） */
+  angle: number;
+  diameter: boolean;
+  textHeight?: number;
+}
+
+export type HatchPattern = 'solid' | 'lines' | 'cross' | 'dots';
+
+export type HatchBoundary =
+  | { kind: 'polygon'; points: Vec2[] }
+  | { kind: 'circle'; center: Vec2; radius: number };
+
+/** ハッチング（境界の面積を数量に使う） */
+export interface HatchEntity extends EntityBase {
+  type: 'hatch';
+  boundary: HatchBoundary;
+  pattern: HatchPattern;
+  /** 線の間隔（用紙上mm）。実寸 = spacing × 縮尺 */
+  spacing: number;
+  /** パターンの角度（ラジアン） */
+  angle: number;
+  /** 塗りの色（省略時はレイヤー色） */
+  color?: string;
+}
+
+export type Entity =
+  | LineEntity | PolylineEntity | CircleEntity | ArcEntity | TextEntity
+  | DimensionEntity | AngularDimensionEntity | RadialDimensionEntity | HatchEntity;
 export type EntityType = Entity['type'];
 
 /** id・layerId を持たない作成前の図形 */
@@ -106,6 +151,8 @@ export interface CadDocument {
   layers: Layer[];
   currentLayerId: LayerId;
   entities: Entity[];
+  /** 数量計算の設定（材料ロス・締固め率・密度など） */
+  quantitySettings: QuantitySettings;
 }
 
 export const LINE_TYPE_LABELS: Record<LineType, string> = {
@@ -122,4 +169,14 @@ export const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
   arc: '円弧',
   text: '文字',
   dimension: '寸法',
+  angularDim: '角度寸法',
+  radialDim: '半径・直径寸法',
+  hatch: 'ハッチング',
+};
+
+export const HATCH_PATTERN_LABELS: Record<HatchPattern, string> = {
+  solid: '塗りつぶし',
+  lines: '斜線',
+  cross: '網目',
+  dots: '砂利（点）',
 };

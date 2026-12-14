@@ -1,11 +1,13 @@
-import type { CadDocument, Entity, Layer, LineType } from '../model/types';
+import type { CadDocument, Entity, HatchBoundary, Layer, LineType } from '../model/types';
+import { DEFAULT_QUANTITY_SETTINGS, type QuantitySettings } from '../model/quantitySettings';
 
 /**
  * SEKONO CAD 独自JSON形式（.sekono.json）
  * - 単位は常にmm。format/version で将来の形式変更に対応する。
  */
 export const FILE_FORMAT = 'sekono-cad';
-export const FILE_VERSION = 1;
+export const FILE_VERSION = 2;
+// 変更履歴: v1 = 第1段階 / v2 = 数量設定・ハッチング・角度/半径寸法・水平/垂直寸法を追加（v1 は既定値で読込可）
 
 export interface SekonoFile {
   format: typeof FILE_FORMAT;
@@ -56,7 +58,21 @@ const validateEntity = (e: unknown, i: number): Entity => {
       break;
     case 'dimension':
       if (!isVec(e.p1) || !isVec(e.p2) || !isNum(e.offset)) throw bad();
+      if (e.orientation !== undefined && !['aligned', 'horizontal', 'vertical'].includes(e.orientation as string)) throw bad();
       break;
+    case 'angularDim':
+      if (!isVec(e.center) || !isNum(e.startAngle) || !isNum(e.endAngle) || !isNum(e.radius)) throw bad();
+      break;
+    case 'radialDim':
+      if (!isVec(e.center) || !isNum(e.radius) || !isNum(e.angle) || typeof e.diameter !== 'boolean') throw bad();
+      break;
+    case 'hatch': {
+      const b = e.boundary as HatchBoundary | undefined;
+      const okB = isObj(b) && ((b.kind === 'polygon' && Array.isArray(b.points) && b.points.every(isVec)) ||
+        (b.kind === 'circle' && isVec(b.center) && isNum(b.radius)));
+      if (!okB || !['solid', 'lines', 'cross', 'dots'].includes(e.pattern as string) || !isNum(e.spacing) || !isNum(e.angle)) throw bad();
+      break;
+    }
     default:
       throw new FileFormatError(`図形${i + 1}の種類「${String(e.type)}」には対応していません`);
   }
@@ -102,5 +118,19 @@ export const parseDocument = (json: string): CadDocument => {
     layers,
     currentLayerId,
     entities,
+    quantitySettings: mergeQuantitySettings(d.quantitySettings),
   };
+};
+
+/** 保存値を既定値に重ねる（項目が増えても古いファイルを読めるように） */
+const mergeQuantitySettings = (v: unknown): QuantitySettings => {
+  const res = structuredClone(DEFAULT_QUANTITY_SETTINGS) as unknown as Record<string, Record<string, number>>;
+  if (isObj(v)) {
+    for (const [k, group] of Object.entries(res)) {
+      const src = v[k];
+      if (!isObj(src)) continue;
+      for (const key of Object.keys(group)) if (isNum(src[key])) group[key] = src[key] as number;
+    }
+  }
+  return res as unknown as QuantitySettings;
 };

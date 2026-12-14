@@ -18,12 +18,13 @@ export const circleArea = (radius: number): number => Math.PI * radius * radius;
 
 /** 閉じた図形か（面積計算の対象か） */
 export const isClosedEntity = (e: Entity): boolean =>
-  e.type === 'circle' || (e.type === 'polyline' && e.closed && e.points.length >= 3);
+  e.type === 'circle' || e.type === 'hatch' || (e.type === 'polyline' && e.closed && e.points.length >= 3);
 
 /** 図形の面積(mm²)。閉じていない図形は null */
 export const entityArea = (e: Entity): number | null => {
   if (e.type === 'circle') return circleArea(e.radius);
   if (e.type === 'polyline' && e.closed && e.points.length >= 3) return polygonArea(e.points);
+  if (e.type === 'hatch') return e.boundary.kind === 'circle' ? circleArea(e.boundary.radius) : polygonArea(e.boundary.points);
   return null;
 };
 

@@ -8,6 +8,14 @@ export interface ToolContext {
   translateEntities(ids: EntityId[], delta: Vec2, label: string): void;
   copyEntities(ids: EntityId[], delta: Vec2, label: string): void;
   getEntities(ids: EntityId[]): Entity[];
+  /** 表示中のすべての図形 */
+  visibleEntities(): Entity[];
+  /** 点の近く（画面上数px以内）の図形。filter で対象を絞れる */
+  pickEntity(p: Vec2, filter?: (e: Entity) => boolean): Entity | null;
+  replaceEntities(entities: Entity[], label: string): void;
+  /** 1つの履歴として、図形の削除と追加を同時に行う */
+  replaceWithDrafts(removeIds: EntityId[], drafts: EntityDraft[], label: string): void;
+  setSelection(ids: EntityId[]): void;
   getSelection(): EntityId[];
   clearSelection(): void;
   settings(): DrawingSettings;
@@ -28,6 +36,8 @@ export interface Tool {
   selecting?(): boolean;
   /** true の間はコマンド入力の文字列をまず onValue に渡す */
   expectsValue?(): boolean;
+  /** false の間はスナップしない（図形をクリックで選ぶ段階など） */
+  snaps?(): boolean;
   /** true の間はスペースで確定しない（文字入力用） */
   allowsSpaces?(): boolean;
   onPoint(p: Vec2, ctx: ToolContext): ToolStep;

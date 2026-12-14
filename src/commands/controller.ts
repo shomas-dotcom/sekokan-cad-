@@ -11,7 +11,10 @@ import { findCommand, type CommandDef } from './registry';
 import { normalizeInput, parsePointInput } from './inputParser';
 import type { Tool, ToolContext, ToolStep } from './tool';
 import { fileActions } from '../io/fileActions';
+import { pickEntity } from './selection';
 import { EraseTool } from './tools/editTools';
+import { GripEditTool } from './tools/annotateTools';
+import { gripPoints } from '../model/entityGeometry';
 
 /**
  * コマンド実行の中枢。画面（マウス）・コマンド入力・ボタンのすべてがここを経由する。
@@ -22,6 +25,8 @@ let lastCommand: string | null = null;
 
 /** スナップ吸着距離（画面px） */
 export const SNAP_APERTURE_PX = 12;
+/** 図形をクリックで選ぶときの許容距離（画面px） */
+export const PICK_APERTURE_PX = 6;
 
 const editor = () => useEditorStore.getState();
 const docState = () => useDocumentStore.getState();
@@ -53,6 +58,22 @@ export const ctx: ToolContext = {
     const set = new Set(ids);
     return docState().doc.entities.filter((e) => set.has(e.id));
   },
+  visibleEntities: () => visibleEntities(),
+  pickEntity(p, filter) {
+    const tol = screenLengthToWorld(editor().viewport, PICK_APERTURE_PX);
+    return pickEntity(visibleEntities().filter((e) => !filter || filter(e)), p, tol);
+  },
+  replaceEntities(entities, label) {
+    docState().dispatch([{ op: 'replaceEntities', entities }], label);
+  },
+  replaceWithDrafts(removeIds, drafts, label) {
+    const layerOf = new Map(docState().doc.entities.map((e) => [e.id, e.layerId]));
+    const fallback = layerOf.get(removeIds[0]) ?? docState().doc.currentLayerId;
+    const entities = drafts.map((d) => ({ ...d, id: newId(), layerId: d.layerId ?? fallback }) as Entity);
+    docState().dispatch([{ op: 'deleteEntities', ids: removeIds }, { op: 'addEntities', entities }], label);
+    editor().set({ selection: editor().selection.filter((id) => !removeIds.includes(id)) });
+  },
+  setSelection: (ids) => editor().set({ selection: ids }),
   getSelection: () => editor().selection,
   clearSelection: () => editor().set({ selection: [] }),
   settings: () => docState().doc.settings,
@@ -195,7 +216,7 @@ export const resolveCursor = (raw: Vec2): { point: Vec2; snap: ReturnType<typeof
   const e = editor();
   const drawing = !!activeTool && !activeTool.selecting?.();
   if (!drawing) return { point: raw, snap: null };
-  if (e.snapEnabled) {
+  if (e.snapEnabled && activeTool!.snaps?.() !== false) {
     const tol = screenLengthToWorld(e.viewport, SNAP_APERTURE_PX);
     const snap = findSnap(visibleEntities(), raw, tol, e.snapSettings);
     if (snap) return { point: snap.point, snap };
@@ -230,3 +251,24 @@ export const onCanvasEnter = (): void => {
 export const isSelectingMode = (): boolean => !activeTool || !!activeTool.selecting?.();
 export const toolAllowsSpaces = (): boolean => !!activeTool?.allowsSpaces?.();
 
+
+/** 選択図形のグリップ（画面上 GRIP_PX 以内）をクリックしたらグリップ編集を開始。開始したら true */
+export const GRIP_PX = 7;
+export const tryStartGripEdit = (world: Vec2): boolean => {
+  if (activeTool) return false;
+  const e = editor();
+  const tol = screenLengthToWorld(e.viewport, GRIP_PX);
+  const sel = new Set(e.selection);
+  for (const ent of visibleEntities()) {
+    if (!sel.has(ent.id)) continue;
+    const grips = gripPoints(ent);
+    for (let i = 0; i < grips.length; i++) {
+      if (Math.hypot(grips[i].x - world.x, grips[i].y - world.y) <= tol) {
+        activeTool = new GripEditTool(ent, i, grips[i]);
+        refresh();
+        return true;
+      }
+    }
+  }
+  return false;
+};

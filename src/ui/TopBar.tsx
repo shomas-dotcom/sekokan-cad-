@@ -4,7 +4,7 @@ import { listCommands } from '../commands/registry';
 import { useDocumentStore } from '../store/documentStore';
 import { useEditorStore } from '../store/editorStore';
 import { zoomAt } from '../geometry/viewport';
-import { DRAW_TOOLS } from './toolDefs';
+import { DIM_TOOLS, DRAW_TOOLS } from './toolDefs';
 import { NOT_IMPLEMENTED } from './notImplemented';
 
 interface MenuItem {
@@ -83,8 +83,8 @@ export const TopBar = () => {
         <span className="doc-title">{doc.meta.title}{dirty ? ' *' : ''}</span>
       </div>
       <div className="toolbar">
-        {DRAW_TOOLS.map((t) => (
-          <button key={t.command} className={`tool-btn ${activeCommand === t.label ? 'active' : ''}`} title={`${t.label}（${t.command}）`}
+        {[...DRAW_TOOLS, ...DIM_TOOLS].map((t, i) => (
+          <button key={t.command} className={`tool-btn ${activeCommand === t.label || (t.command === 'DIMALIGNED' && activeCommand === '寸法') ? 'active' : ''} ${i === DRAW_TOOLS.length ? 'sep' : ''}`} title={`${t.label}（${t.command}）`}
             onClick={() => runCommand(t.command)} data-command={t.command}>
             <span className="tool-icon">{t.icon}</span>
             <span>{t.label}</span>

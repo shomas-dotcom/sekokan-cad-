@@ -1,6 +1,9 @@
 import type { Tool } from './tool';
 import { ArcTool, CircleTool, DimensionTool, LineTool, PolygonTool, PolylineTool, RectTool, TextTool } from './tools/drawTools';
 import { CopyTool, MoveTool } from './tools/editTools';
+import { ExtendTool, OffsetTool, RotateTool, TrimTool } from './tools/modifyTools';
+import { DimAngularTool, DimLinearTool, DimRadialTool, HatchTool } from './tools/annotateTools';
+import { useEditorStore } from '../store/editorStore';
 
 export interface ToolCommand {
   kind: 'tool';
@@ -28,6 +31,15 @@ const DEFS: (CommandDef & { aliases: string[] })[] = [
   { kind: 'tool', name: 'DIMALIGNED', label: '寸法', aliases: ['DIM', 'DAL', '寸法'], create: () => new DimensionTool() },
   { kind: 'tool', name: 'MOVE', label: '移動', aliases: ['M', '移動'], create: (sel) => new MoveTool(sel) },
   { kind: 'tool', name: 'COPY', label: '複写', aliases: ['CO', 'CP', '複写', 'コピー'], create: (sel) => new CopyTool(sel) },
+  { kind: 'tool', name: 'ROTATE', label: '回転', aliases: ['RO', '回転'], create: (sel) => new RotateTool(sel) },
+  { kind: 'tool', name: 'OFFSET', label: 'オフセット', aliases: ['O', 'オフセット', '複線'], create: () => new OffsetTool() },
+  { kind: 'tool', name: 'TRIM', label: 'トリム', aliases: ['TR', 'トリム', '切断'], create: () => new TrimTool() },
+  { kind: 'tool', name: 'EXTEND', label: '延長', aliases: ['EX', '延長', '伸縮'], create: () => new ExtendTool() },
+  { kind: 'tool', name: 'HATCH', label: 'ハッチング', aliases: ['H', 'BH', 'ハッチ', 'ハッチング'], create: () => new HatchTool(useEditorStore.getState().hatchDefaults) },
+  { kind: 'tool', name: 'DIMLINEAR', label: '水平・垂直寸法', aliases: ['DLI', '水平寸法', '垂直寸法'], create: () => new DimLinearTool() },
+  { kind: 'tool', name: 'DIMANGULAR', label: '角度寸法', aliases: ['DAN', '角度寸法'], create: () => new DimAngularTool() },
+  { kind: 'tool', name: 'DIMRADIUS', label: '半径寸法', aliases: ['DRA', '半径寸法'], create: () => new DimRadialTool(false) },
+  { kind: 'tool', name: 'DIMDIAMETER', label: '直径寸法', aliases: ['DDI', '直径寸法'], create: () => new DimRadialTool(true) },
   { kind: 'action', name: 'ERASE', label: '削除', aliases: ['E', 'DEL', '削除'], action: 'erase' },
   { kind: 'action', name: 'UNDO', label: '元に戻す', aliases: ['U', '戻る'], action: 'undo' },
   { kind: 'action', name: 'REDO', label: 'やり直し', aliases: ['進む'], action: 'redo' },

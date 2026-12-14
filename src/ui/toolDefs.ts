@@ -7,11 +7,23 @@ export const DRAW_TOOLS = [
   { command: 'ARC', label: '円弧', icon: '◜' },
   { command: 'POLYGON', label: '多角形', icon: '⬡' },
   { command: 'TEXT', label: '文字', icon: 'A' },
-  { command: 'DIMALIGNED', label: '寸法', icon: '↔' },
+  { command: 'HATCH', label: 'ハッチング', icon: '▨' },
+] as const;
+
+export const DIM_TOOLS = [
+  { command: 'DIMALIGNED', label: '平行寸法', icon: '↗' },
+  { command: 'DIMLINEAR', label: '水平・垂直寸法', icon: '↔' },
+  { command: 'DIMANGULAR', label: '角度寸法', icon: '∠' },
+  { command: 'DIMRADIUS', label: '半径寸法', icon: 'R' },
+  { command: 'DIMDIAMETER', label: '直径寸法', icon: 'φ' },
 ] as const;
 
 export const EDIT_TOOLS = [
   { command: 'MOVE', label: '移動', icon: '✥' },
   { command: 'COPY', label: '複写', icon: '⧉' },
+  { command: 'ROTATE', label: '回転', icon: '⟳' },
+  { command: 'OFFSET', label: 'オフセット', icon: '⫽' },
+  { command: 'TRIM', label: 'トリム', icon: '✂' },
+  { command: 'EXTEND', label: '延長', icon: '⇥' },
   { command: 'ERASE', label: '削除', icon: '✕' },
 ] as const;

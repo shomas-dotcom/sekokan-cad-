@@ -4,6 +4,7 @@ import type { Viewport } from '../geometry/viewport';
 import type { EntityDraft, EntityId } from '../model/types';
 import type { SnapCandidate } from '../model/entityGeometry';
 import { DEFAULT_SNAP, type SnapSettings } from '../model/snap';
+import type { HatchOptions } from '../commands/tools/annotateTools';
 
 /** 画面・操作状態（図面データとは分離。保存対象外） */
 export interface EditorState {
@@ -25,6 +26,8 @@ export interface EditorState {
   activeCommand: string | null;
   prompt: string;
   log: string[];
+  /** ハッチングの既定値 */
+  hatchDefaults: HatchOptions;
   /** コマンド入力欄の文字列 */
   commandText: string;
   set: (patch: Partial<EditorState>) => void;
@@ -48,6 +51,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   activeCommand: null,
   prompt: DEFAULT_PROMPT,
   commandText: '',
+  hatchDefaults: { pattern: 'lines', spacing: 3, angle: Math.PI / 4 },
   log: ['SEKONO CAD 第1段階へようこそ。コマンド（例: LINE, L, RECT, CIRCLE, MOVE）を入力してください。'],
   set: (patch) => set(patch),
   appendLog: (line) => set((s) => ({ log: [...s.log, line].slice(-200) })),

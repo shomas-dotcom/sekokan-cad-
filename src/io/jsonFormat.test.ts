@@ -34,7 +34,7 @@ describe('保存・復元（独自JSON形式）', () => {
   it('ファイルには形式名・バージョン・単位(mm)が入る', () => {
     const j = JSON.parse(serializeDocument(sample()));
     expect(j.format).toBe('sekono-cad');
-    expect(j.version).toBe(1);
+    expect(j.version).toBe(2);
     expect(j.units).toBe('mm');
   });
   it('壊れたファイルはわかりやすいエラー', () => {
@@ -43,6 +43,25 @@ describe('保存・復元（独自JSON形式）', () => {
     const j = JSON.parse(serializeDocument(sample()));
     j.version = 99;
     expect(() => parseDocument(JSON.stringify(j))).toThrow('対応していないファイルバージョン');
+  });
+  it('第1段階（v1）のファイルも読める（数量設定は既定値）', () => {
+    const j = JSON.parse(serializeDocument(sample()));
+    j.version = 1;
+    delete j.document.quantitySettings;
+    const d = parseDocument(JSON.stringify(j));
+    expect(d.quantitySettings.concrete.lossRate).toBe(0.05);
+    expect(d.entities).toHaveLength(6);
+  });
+  it('数量設定・新しい図形も保存復元できる', () => {
+    const d = sample();
+    d.quantitySettings.block.pitchLength = 500;
+    d.entities.push(
+      { id: 'g', layerId: 'layer_0', type: 'hatch', pattern: 'dots', spacing: 2, angle: 0.3, boundary: { kind: 'polygon', points: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }] } },
+      { id: 'h', layerId: 'layer_dim', type: 'angularDim', center: { x: 0, y: 0 }, startAngle: 0, endAngle: 1, radius: 500 },
+      { id: 'i', layerId: 'layer_dim', type: 'radialDim', center: { x: 0, y: 0 }, radius: 300, angle: 0.5, diameter: true },
+      { id: 'j', layerId: 'layer_dim', type: 'dimension', p1: { x: 0, y: 0 }, p2: { x: 10, y: 20 }, offset: 5, orientation: 'vertical' },
+    );
+    expect(parseDocument(serializeDocument(d))).toEqual(d);
   });
   it('存在しないレイヤーを参照する図形は拒否', () => {
     const j = JSON.parse(serializeDocument(sample()));
