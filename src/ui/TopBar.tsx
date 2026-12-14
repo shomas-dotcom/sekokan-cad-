@@ -48,7 +48,7 @@ const zoomCenter = (factor: number) => {
 /** 上部：メニュー・作図ツール */
 export const TopBar = () => {
   const { past, future, dirty, doc } = useDocumentStore();
-  const { selection, gridVisible, activeCommand, aiOpen } = useEditorStore();
+  const { selection, gridVisible, activeCommand, aiOpen, view3d } = useEditorStore();
   const log = useEditorStore((s) => s.appendLog);
   return (
     <header className="topbar">
@@ -84,9 +84,10 @@ export const TopBar = () => {
             '座標入力: x,y = 絶対座標 / @dx,dy = 相対座標 / @距離<角度 = 極座標 / 数値のみ = カーソル方向へ距離指定（単位mm）',
             'Enter・スペース・右クリック = 確定 / Esc = キャンセル / F3 = スナップ / F8 = 直交',
           ].forEach(log) },
-          { label: '未実装の機能（第2段階以降）', onClick: () => log(`未実装: ${NOT_IMPLEMENTED.join('、')}`) },
+          { label: '未実装の機能', onClick: () => log(`未実装: ${NOT_IMPLEMENTED.join('、')}`) },
         ]} />
         <button className={`topbar-ai ${aiOpen ? 'active' : ''}`} onClick={() => useEditorStore.getState().set({ aiOpen: !aiOpen })} data-testid="open-ai" title="日本語・音声で作図（AI）">✦ AI作図</button>
+        <button className={`topbar-3d ${view3d ? 'active' : ''}`} onClick={() => useEditorStore.getState().set({ view3d: !view3d })} data-testid="toggle-3d" title="図面から3Dモデルを表示">{view3d ? '2D図面' : '3D表示'}</button>
         <span className="doc-title">{doc.meta.title}{dirty ? ' *' : ''}</span>
       </div>
       <div className="toolbar">

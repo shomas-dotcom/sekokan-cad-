@@ -133,3 +133,15 @@ input, select { font: inherit; color: var(--text); background: #15181c; border: 
 .est-totals div { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--border); padding: 2px 0; }
 .est-totals .grand b { color: #fff; font-size: 15px; }
 .est-totals .budget b { color: #a5d6a7; }
+/* 3D表示 */
+.view3d { position: absolute; inset: 0; z-index: 30; background: #1b1f24; }
+.view3d-canvas { position: absolute; inset: 0; }
+.view3d-canvas canvas { display: block; }
+.layer3d-panel { position: absolute; top: 8px; left: 8px; width: 330px; max-height: calc(100% - 16px); overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.layer3d-panel p { font-size: 11px; margin: 4px 0 6px; }
+.layer3d-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.layer3d-table th { text-align: left; color: var(--muted); font-weight: normal; }
+.layer3d-table td { padding: 2px 0; }
+.layer3d-table .num-input { width: 70px; }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid #000; vertical-align: -1px; }
+.topbar-3d { margin-left: 6px; } .topbar-3d.active { background: var(--accent-bg); border-color: var(--accent); }
